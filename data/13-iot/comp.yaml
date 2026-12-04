@@ -131,3 +131,39 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Product_Design_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
+- id: IOT-COMP-005
+  sheet: IOT
+  category: COMP
+  title: Check the bootloader lock and the secure boot chain
+  objective: Finds devices where an attacker can replace the firmware by unlocking the bootloader or skipping the signature check.
+  steps:
+  - Connect to the bootloader console of a lab unit.
+  - Check whether the bootloader accepts an unlock command.
+  - Read the secure boot configuration and the root-of-trust key.
+  - Try to boot an unsigned test image in a lab.
+  - Make sure the chain of trust covers the bootloader, the kernel and the root file system.
+  example: 'U-Boot: check "secure boot" env vars and HAB fuse state. Android Things: fastboot oem unlock. ARM: read the OTP fuse bank for secure boot enable. Try: flash a modified kernel and watch the boot log.'
+  expected: The bootloader is locked on production units. Secure boot checks the signature of each stage from the bootloader to the kernel. An unsigned image does not boot.
+  severity: Critical
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-345
+    - CWE-1191
+    - CWE-494
+    cheatsheet:
+    - Drone_Security_Cheat_Sheet
+    - Automotive_Security_Cheat_Sheet
+    attack:
+    - T0893
+    iot_top10:
+    - I5
+    - I10
+  sources_read:
+  - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
+  - sources/top10s/iot_map.md
+  - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
+  - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
+  - sources/cwe/cwec_latest.xml.zip
+  - sources/attack/ics-attack.json

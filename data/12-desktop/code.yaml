@@ -163,3 +163,30 @@
   - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/cwe/cwec_latest.xml.zip
+- id: DESK-CODE-007
+  sheet: DESK
+  category: CODE
+  title: Check driver signing for kernel-mode components
+  objective: Finds unsigned or test-signed kernel drivers that the product installs.
+  steps:
+  - List the kernel drivers that the product installs.
+  - Read the signature of each driver file.
+  - Make sure the certificate chain leads to a trusted root and includes the EV or WHQL countersignature.
+  - Check that the system enforces driver signing with Secure Boot and HVCI where available.
+  - Replace a driver with an unsigned copy in a lab and restart the system.
+  example: 'sigcheck.exe -i -e C:\Windows\System32\drivers\vendor*.sys; bcdedit to check testsigning and Secure Boot state; driverquery /v'
+  expected: All kernel drivers have a valid signature from a trusted authority. The system rejects an unsigned or test-signed driver at load time.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-494
+    - CWE-345
+    desktop_top10:
+    - DA8
+  sources_read:
+  - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
+  - sources/repos/www-project-desktop-app-security-top-10/index.md
+  - sources/cwe/cwec_latest.xml.zip

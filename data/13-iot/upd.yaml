@@ -158,3 +158,36 @@
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
+- id: IOT-UPD-006
+  sheet: IOT
+  category: UPD
+  title: Check firmware rollback protection and version enforcement
+  objective: Finds devices that accept a downgrade to a known vulnerable version through a replay or manual flash.
+  steps:
+  - Read the anti-rollback counter or version fuse from the bootloader.
+  - Try to install a signed firmware package that is one major version older in a lab.
+  - Try to write an older image directly to flash in a lab.
+  - Make sure the bootloader or secure element rejects each attempt.
+  - Check that the rollback counter advances on each update.
+  example: 'Read the counter: fw_printenv rollback_index; flash an older signed image with the vendor tool and read the error; check the OTP fuse with a JTAG read in a lab.'
+  expected: The device refuses to boot firmware older than the rollback counter. The counter sits in one-time-programmable storage or a secure element and advances with each update.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-1329
+    - CWE-345
+    cheatsheet:
+    - Drone_Security_Cheat_Sheet
+    - Automotive_Security_Cheat_Sheet
+    iot_top10:
+    - I4
+  see:
+  - IOT-UPD-003
+  sources_read:
+  - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
+  - sources/top10s/iot_map.md
+  - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
+  - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
+  - sources/cwe/cwec_latest.xml.zip

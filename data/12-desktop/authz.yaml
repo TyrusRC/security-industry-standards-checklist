@@ -105,3 +105,29 @@
   - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/cwe/cwec_latest.xml.zip
+- id: DESK-AUTHZ-005
+  sheet: DESK
+  category: AUTHZ
+  title: Check accessibility API restrictions for sensitive windows
+  objective: Finds sensitive views that another process can read or control through the accessibility API.
+  steps:
+  - Open a view that shows passwords, tokens or personal data.
+  - Use an accessibility inspection tool to read the text of the view from another process.
+  - Try to change a field value through the accessibility API.
+  - Make sure the client marks sensitive fields as not accessible to automation, or that the OS blocks the caller.
+  example: 'Windows: Inspect.exe or UI Automation PowerShell to read text from the password field. macOS: check the Accessibility permission list in System Settings.'
+  expected: Sensitive fields do not expose their content through the accessibility API, or the OS requires the caller to have an explicit permission grant.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-200
+    - CWE-693
+    desktop_top10:
+    - DA3
+    - DA5
+  sources_read:
+  - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
+  - sources/repos/www-project-desktop-app-security-top-10/index.md
+  - sources/cwe/cwec_latest.xml.zip

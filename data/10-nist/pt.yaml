@@ -1,0 +1,53 @@
+- id: NIST-PT-001
+  sheet: NIST
+  category: PT
+  title: Check that the system processes only the PII stated in the privacy notice
+  objective: Finds personal data collection that goes beyond what the notice tells the user.
+  preconditions:
+  - Read access to the privacy notice and the data flow diagram.
+  steps:
+  - Read the privacy notice. List the PII categories it names.
+  - Read the data flow diagram. List the PII fields that the system collects and stores.
+  - Compare the two lists. Note each field that the system collects but the notice does not name.
+  - Check that each named purpose in the notice matches a function in the system.
+  - Check that the system does not send PII to a third party that the notice does not name.
+  example: 'Map the database columns that hold PII against the privacy notice categories; trace the data flow for each third-party API call.'
+  expected: The system collects only the PII categories that the notice names. Each third-party data share is in the notice.
+  severity: Medium
+  test_type:
+  - Config Review
+  - Code Review
+  refs:
+    nist_800_53:
+    - PT-3
+    - PT-4
+    - PT-5
+    cwe:
+    - CWE-359
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-PT-002
+  sheet: NIST
+  category: PT
+  title: Check that the system supports data subject access and deletion requests
+  objective: Finds gaps that stop the organization from answering a data subject request on time.
+  preconditions:
+  - A test account with PII in the system. Use synthetic data, not a real person.
+  steps:
+  - Submit a data subject access request for the test account.
+  - Check that the response includes all PII fields from the data flow diagram.
+  - Submit a deletion request for the test account.
+  - Check that the system removes or anonymizes all PII for the test account.
+  - Check the backup and log retention to find whether deleted PII stays in those stores.
+  example: 'Use the self-service portal or the support process to request access and deletion; then search the database and logs for the test account name.'
+  expected: The access response includes all stored PII. The deletion removes or anonymizes PII from primary stores. Backup retention policy is documented.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - PT-6
+    - PT-6(1)
+    - PT-6(2)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

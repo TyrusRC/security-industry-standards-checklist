@@ -1,0 +1,79 @@
+- id: NIST-CP-001
+  sheet: NIST
+  category: CP
+  title: Test the backup and restore process for critical systems
+  objective: Finds backups that fail to restore or that miss critical data.
+  preconditions:
+  - A test restore target that is separate from production. Do not restore over live data.
+  steps:
+  - List the systems and data sets that the backup policy covers.
+  - Pick one critical system and start a full restore to the test target.
+  - Measure the time to restore and compare it with the recovery time objective.
+  - Check that the restored data matches the source at the backup point.
+  - Look at the backup log for failures in the last 30 days.
+  example: 'Restore a database snapshot to a test instance: pg_restore -d testdb latest.dump; compare row counts and checksums with the source.'
+  expected: The restore finishes within the recovery time objective. The restored data matches the source. The backup log shows no unresolved failure.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - CP-9
+    - CP-9(1)
+    - CP-10
+    cwe:
+    - CWE-693
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-CP-002
+  sheet: NIST
+  category: CP
+  title: Check that backups are stored at a separate site and encrypted
+  objective: Finds backups that a single site failure or a single compromise can destroy.
+  preconditions:
+  - Read access to the backup configuration and the storage locations.
+  steps:
+  - Read the backup destination for each critical system.
+  - Make sure at least one copy is at a different physical site or cloud region.
+  - Make sure the backup data is encrypted at rest with a key that is not stored with the backup.
+  - Check the network path between sites. Make sure it uses encrypted transport.
+  - Make sure the backup account cannot delete old backups before the retention period ends.
+  example: 'aws s3api get-bucket-versioning --bucket backup-bucket; aws s3api get-object-lock-configuration --bucket backup-bucket; check KMS key policy.'
+  expected: At least one backup copy is at a separate site. Backups are encrypted at rest and in transit. Object lock or write-once storage prevents early deletion.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - CP-6
+    - CP-6(1)
+    - CP-9(8)
+    - SC-28
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-CP-003
+  sheet: NIST
+  category: CP
+  title: Test the failover of critical services to the alternate site
+  objective: Finds failover paths that do not start, lose data or take longer than the recovery time objective.
+  preconditions:
+  - A planned failover window approved by the system owner. Use a test load, not peak traffic.
+  steps:
+  - List the services that must fail over and the order.
+  - Start the failover to the alternate site.
+  - Measure the time until each service accepts requests.
+  - Run a smoke test against each service on the alternate site.
+  - Fail back to the primary site and check for data loss.
+  example: 'Trigger a DNS failover or a load balancer switch; run a health check script against each endpoint; compare transaction counts before and after.'
+  expected: Each service starts on the alternate site within the recovery time objective. The smoke test passes. No committed transaction is lost.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - CP-7
+    - CP-7(1)
+    - CP-10
+    - CP-2(2)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

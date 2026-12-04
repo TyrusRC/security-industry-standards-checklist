@@ -1,0 +1,52 @@
+- id: NIST-PS-001
+  sheet: NIST
+  category: PS
+  title: Check that terminated staff lose all access on the same day
+  objective: Finds accounts and credentials that stay active after a person leaves the organization.
+  preconditions:
+  - Read access to the HR termination process and the identity system. Use a past case, not a real person.
+  steps:
+  - Read the termination checklist. Find the step that disables the account.
+  - Pick a sample of recent departures from the HR list.
+  - Check the account status and last logon date of each person in the identity system.
+  - Check that badges, VPN tokens and SSH keys were revoked.
+  - Check that shared accounts the person knew were changed.
+  example: 'Cross-reference the HR departure list with the AD disabled-accounts list: Get-ADUser -Filter {Enabled -eq $true} -Properties LastLogonDate | Export-Csv; compare with HR export.'
+  expected: Each departed person has a disabled account and no active badge, token or key. Shared secrets that the person knew are changed.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    nist_800_53:
+    - PS-4
+    - PS-4(2)
+    - PS-5
+    cwe:
+    - CWE-284
+    - CWE-262
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-PS-002
+  sheet: NIST
+  category: PS
+  title: Check that background screening covers all roles with privileged access
+  objective: Finds privileged users who were not screened or whose screening is out of date.
+  preconditions:
+  - Read access to the HR screening records and the privileged-role list.
+  steps:
+  - List the roles that the policy marks as needing a background screen.
+  - List the people who hold each role.
+  - For each person, check that a screening record exists and that it is within the renewal period.
+  - Note each person with no record or an expired record.
+  example: 'Compare the privileged-role membership list with the HR screening tracker spreadsheet.'
+  expected: Every person in a privileged role has a current screening record. No record is past the renewal date.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - PS-3
+    - PS-3(3)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

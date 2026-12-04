@@ -154,3 +154,70 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
+- id: IOT-NET-006
+  sheet: IOT
+  category: NET
+  title: Test BLE pairing mode for unauthenticated access
+  objective: Finds Bluetooth Low Energy devices that accept connections without user confirmation or a passkey.
+  steps:
+  - Put the device in pairing mode.
+  - Capture the pairing exchange with a BLE sniffer.
+  - Check the pairing method used (Just Works, Passkey, Numeric Comparison or OOB).
+  - Try to pair from a second phone or host without a user action on the device.
+  - Try to read and write GATT characteristics after pairing.
+  - Check whether the device accepts a reconnect from a cloned address.
+  example: 'nRF Connect app on a test phone; Ubertooth or nRF Sniffer for the pairing capture; gatttool -b <addr> --char-read -a <handle> for GATT reads.'
+  expected: The device uses Passkey Entry, Numeric Comparison or OOB pairing. Just Works mode is not used for sensitive functions. The device rejects connections without a user action.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-287
+    - CWE-306
+    cheatsheet:
+    - Drone_Security_Cheat_Sheet
+    attack:
+    - T0887
+    iot_top10:
+    - I2
+    - I1
+  sources_read:
+  - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
+  - sources/top10s/iot_map.md
+  - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
+  - sources/cwe/cwec_latest.xml.zip
+  - sources/attack/ics-attack.json
+- id: IOT-NET-007
+  sheet: IOT
+  category: NET
+  title: Test CoAP and MQTT transport security and authentication
+  objective: Finds IoT protocol endpoints that accept connections without TLS or without credentials.
+  steps:
+  - Identify the CoAP and MQTT endpoints that the device uses.
+  - Connect to the MQTT broker without credentials from a lab host.
+  - Subscribe to a wildcard topic and read the messages.
+  - Send a CoAP GET to each resource without a DTLS session.
+  - Check whether the broker or server requires TLS and authentication.
+  - Check the topic or resource ACL for the test client.
+  example: 'MQTT: mosquitto_sub -h broker -t "#" -v without credentials. CoAP: coap-client -m get coap://device/.well-known/core. With TLS: mosquitto_sub --cafile ca.pem --cert client.pem --key client.key.'
+  expected: MQTT requires TLS and client authentication. Topic ACLs limit each client to its own topics. CoAP uses DTLS. Anonymous connections are rejected.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-319
+    - CWE-306
+    - CWE-285
+    attack:
+    - T0830
+    - T0883
+    iot_top10:
+    - I2
+    - I7
+  sources_read:
+  - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
+  - sources/top10s/iot_map.md
+  - sources/cwe/cwec_latest.xml.zip
+  - sources/attack/ics-attack.json

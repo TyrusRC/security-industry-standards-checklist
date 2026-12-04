@@ -1,0 +1,109 @@
+- id: API-ABUSE-001
+  sheet: API
+  category: ABUSE
+  title: Test rate limiting on login, reset and payment endpoints
+  objective: Finds sensitive endpoints that accept unlimited requests and allow brute force or resource drain.
+  preconditions:
+  - A test account. Do not lock real user accounts.
+  steps:
+  - List the login, password reset, OTP and payment endpoints.
+  - Send 50 rapid requests to the login endpoint with wrong credentials.
+  - Send 50 rapid requests to the password reset endpoint for one account.
+  - Read the response headers for rate-limit fields such as X-RateLimit-Remaining and Retry-After.
+  - Note the point at which the server starts to reject or slow the requests.
+  - Try the same requests from a different IP or with a different User-Agent header.
+  example: 'for i in $(seq 1 50); do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://api/auth/login -d ''{"user":"test","pass":"wrong$i"}''; done'
+  expected: The server returns 429 after a small number of failures. The limit applies per account and per source. Retry-After or a rate-limit header is present.
+  severity: High
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    api_top10:
+    - API4:2023
+    owasp_top10:
+    - A07:2025
+    cwe:
+    - CWE-770
+    - CWE-307
+  sources_read:
+  - sources/repos/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption.md
+  - sources/cwe/cwec_latest.xml.zip
+- id: API-ABUSE-002
+  sheet: API
+  category: ABUSE
+  title: Test pagination for large offset, negative and cursor abuse
+  objective: Finds list endpoints that allow a client to dump all records or cause slow queries with extreme page values.
+  steps:
+  - Find endpoints that return lists with offset, page or cursor parameters.
+  - Send a request with a very large offset such as 999999999.
+  - Send a request with a negative offset or page number.
+  - Send a request with a page size of 0, 1 and 100000.
+  - Measure the response time and the number of records returned for each value.
+  - Try to decode or change a cursor token to reach other pages.
+  example: 'curl "https://api/items?offset=999999999&limit=100000" ; curl "https://api/items?page=-1" ; curl "https://api/items?cursor=eyJpZCI6MX0" (decoded and changed)'
+  expected: The API caps the page size, rejects negative values and returns an error for out-of-range offsets. Cursors are signed or opaque and reject changes.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    api_top10:
+    - API4:2023
+    cwe:
+    - CWE-770
+    - CWE-400
+  sources_read:
+  - sources/repos/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption.md
+  - sources/cwe/cwec_latest.xml.zip
+- id: API-ABUSE-003
+  sheet: API
+  category: ABUSE
+  title: Test batch and bulk endpoints for size limits and authorization
+  objective: Finds bulk endpoints that accept too many items or skip per-item authorization checks.
+  steps:
+  - Find endpoints that accept arrays of items, such as batch create or bulk update.
+  - Send a request with one item that belongs to another user. Check the authorization.
+  - Send a request with 1000 items in one call and measure the response time and the result.
+  - Send a request with zero items and with a negative count field.
+  - Check whether the server processes the items in a transaction or leaves partial results on failure.
+  example: 'curl -X POST https://api/orders/batch -d ''{"items":[{"id":"other_user_order","status":"cancelled"},...1000 items]}'' -H "Authorization: Bearer TOKEN"'
+  expected: The API limits the batch size, checks authorization on each item and returns a clear error for items that fail. Partial results do not stay on failure.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    api_top10:
+    - API4:2023
+    - API1:2023
+    cwe:
+    - CWE-770
+    - CWE-285
+  sources_read:
+  - sources/repos/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption.md
+  - sources/repos/API-Security/editions/2023/en/0xa1-broken-object-level-authorization.md
+  - sources/cwe/cwec_latest.xml.zip
+- id: API-ABUSE-004
+  sheet: API
+  category: ABUSE
+  title: Test that old API versions are disabled or restricted
+  objective: Finds deprecated API versions that still work and lack the security controls of the current version.
+  steps:
+  - Read the API documentation for the current version number.
+  - Change the version in the URL path, such as /v1/ instead of /v3/, and send the same request.
+  - Change the version in the Accept header, such as application/vnd.api.v1+json.
+  - Try the same endpoints on the old version and compare the authorization and rate-limit behavior.
+  - Look for endpoints that exist only in the old version.
+  example: 'curl https://api/v1/users/me -H "Authorization: Bearer TOKEN" ; curl https://api/v2/admin/config -H "Authorization: Bearer TOKEN"'
+  expected: Old API versions are disabled or return a redirect to the current version. If they still work, they have the same authorization, rate limiting and input checks.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    api_top10:
+    - API9:2023
+    - API8:2023
+    cwe:
+    - CWE-1059
+  sources_read:
+  - sources/repos/API-Security/editions/2023/en/0xa9-improper-inventory-management.md
+  - sources/cwe/cwec_latest.xml.zip

@@ -155,3 +155,54 @@
   sources_read:
   - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
   - sources/repos/www-project-desktop-app-security-top-10/index.md
+- id: DESK-DATA-006
+  sheet: DESK
+  category: DATA
+  title: Check clipboard isolation for sensitive data fields
+  objective: Finds sensitive values that stay in the shared clipboard or clipboard history after the user leaves the field.
+  steps:
+  - Copy a password, token or key from a sensitive field in the client.
+  - Open the OS clipboard history.
+  - Switch to another application and paste.
+  - Wait 30 seconds and read the clipboard again.
+  - Make sure the client clears the clipboard after a short time or on field exit.
+  example: 'Windows: Win+V to open clipboard history after a copy from the password field. macOS: pbpaste in Terminal. Check if the value persists.'
+  expected: The client clears the clipboard within a short time after the copy. The clipboard history does not keep the sensitive value.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-200
+    - CWE-312
+    desktop_top10:
+    - DA3
+  sources_read:
+  - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
+  - sources/repos/www-project-desktop-app-security-top-10/index.md
+  - sources/cwe/cwec_latest.xml.zip
+- id: DESK-DATA-007
+  sheet: DESK
+  category: DATA
+  title: Check screen-capture protection for sensitive views
+  objective: Finds sensitive screens that a screen-capture tool or the task switcher can record.
+  steps:
+  - Open a view that shows secrets, keys or personal data.
+  - Take a screenshot with the OS tool.
+  - Use a screen-recording tool on the same view.
+  - Switch to another window and look at the task-switcher preview.
+  - Make sure the client hides or blanks sensitive views in these cases.
+  example: 'Windows: PrintScreen and Win+Tab preview. macOS: Cmd+Shift+3 and Mission Control. Check if the sensitive view is captured or blanked.'
+  expected: Sensitive views are blanked or hidden in screenshots, screen recordings and task-switcher previews where the OS allows it.
+  severity: Low
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-200
+    desktop_top10:
+    - DA3
+  sources_read:
+  - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
+  - sources/repos/www-project-desktop-app-security-top-10/index.md
+  - sources/cwe/cwec_latest.xml.zip

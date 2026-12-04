@@ -1,0 +1,39 @@
+# Duplicate review — generated 2026-12-04
+# Action: merge (keep ID, add refs from other), keep (different controls), or add-see (add see: cross-ref)
+# Each pair was read in full before the decision.
+
+- pair: [WEB-INJ-018, WEB-HTTP-004]
+  topic: request smuggling
+  action: add-see
+  reason: Both test request smuggling but from different angles. WEB-INJ-018 tests the injection technique (CL.TE, TE.CL, TE.TE probes) and cites WSTG-INJT-16. WEB-HTTP-004 tests the HTTP framing control (H2 frame length, component chain agreement) and cites ASVS V4.2. They already cross-reference with see. No merge needed.
+
+- pair: [WEB-INJ-025, WEB-DESER-001]
+  topic: deserialization
+  action: keep
+  reason: Different controls. WEB-INJ-025 is a black-box injection test that sends crafted serialized objects to find live deserialization sinks (WSTG-INJT-23, Critical). WEB-DESER-001 is a config and code review that checks isolation, privilege, logging and monitoring around deserialization code (OWASP DevGuide, Medium). One tests the attack; the other tests the defense-in-depth control. Add see cross-references if not present.
+
+- pair: [WEB-CLIENT-004, WEB-HTTP-009, API-WS-001, API-WS-002, API-WS-003, API-WS-004]
+  topic: WebSocket security
+  action: add-see
+  reason: Three different scopes. WEB-CLIENT-004 tests origin and transport from the client-side (WSTG-CLNT-10). WEB-HTTP-009 tests transport, origin and session tokens from the HTTP protocol side (ASVS V4.4). API-WS-001..004 test per-message authorization, input validation, rate limits and reconnection from the API perspective. Each covers a distinct control that the others do not. The API tests already reference WEB-HTTP-009. Add see from WEB-CLIENT-004 and WEB-HTTP-009 to API-WS-001 if missing.
+
+- pair: [WEB-AUTHZ-007, WEB-INJ-022]
+  topic: mass assignment
+  action: merge
+  keep_id: WEB-INJ-022
+  reason: Both test the same attack — adding extra fields to create or update requests. WEB-INJ-022 has better steps (identify auto-binding, probe hidden fields, check persistence) and cites the dedicated WSTG-INJT-20 and Mass_Assignment_Cheat_Sheet. WEB-AUTHZ-007 tests field-level access more broadly (read-only fields, state-dependent fields) but the mass-assignment part duplicates WEB-INJ-022. Recommendation — keep WEB-INJ-022 as the mass-assignment test, add the ASVS V8.2.3 and CWE-863 refs from WEB-AUTHZ-007, and narrow WEB-AUTHZ-007 to field-level read access only (remove the "add isAdmin" step that duplicates WEB-INJ-022).
+
+- pair: [WEB-CONF-013, WEB-CACHE-002]
+  topic: path confusion and cache rules
+  action: keep
+  reason: Different controls. WEB-CONF-013 tests path normalization disagreements between proxy, cache, WAF and application (trailing slash, encoding, dot segments, extension appending). WEB-CACHE-002 reviews CDN and proxy cache rules against the origin cache policy (what gets cached, Vary headers, purge scope). They share the WSTG-CONF-13 reference because path confusion can cause cache poisoning, but WEB-CONF-013 is an active probing test and WEB-CACHE-002 is a configuration review. Keep both, add see cross-references.
+
+- pair: [WEB-AUTHZ-015, WEB-INJ-013]
+  topic: path traversal and file inclusion
+  action: add-see
+  reason: Overlapping technique but different severity and scope. WEB-AUTHZ-015 tests directory traversal in file parameters from the authorization side (WSTG-ATHZ-01, High, encoded forms, UNC paths). WEB-INJ-013 tests local and remote file inclusion from the injection side (WSTG-INJT-11, Critical, PHP wrappers, null bytes, RFI). The traversal probe is the same, but WEB-INJ-013 goes further into LFI/RFI exploitation. Keep both — WEB-AUTHZ-015 covers the access-control question (can the user read this file), WEB-INJ-013 covers the injection question (can the user include executable code). Add see cross-references.
+
+- pair: [NET-MAIL-001, NET-SVC-014]
+  topic: mail server configuration
+  action: keep
+  reason: Different scope. NET-MAIL-001 tests DNS-level mail authentication records (SPF, DKIM, DMARC) from the external perspective — no host access needed. NET-SVC-014 tests Postfix and Dovecot configuration files on the host (relay restrictions, TLS, plaintext auth, listening interfaces). They already cross-reference with see. One is a domain-level test, the other is a host-level test. No merge.

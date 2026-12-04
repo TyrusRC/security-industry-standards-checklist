@@ -1,0 +1,49 @@
+- id: NIST-AT-001
+  sheet: NIST
+  category: AT
+  title: Check that all users completed security awareness training on time
+  objective: Finds users who missed the required training and may not recognize common threats.
+  preconditions:
+  - Read access to the training records and the user list.
+  steps:
+  - List all active users.
+  - Read the training completion records for the current period.
+  - Note each user with no completion record or an overdue record.
+  - Check that the training covers phishing, social engineering, password hygiene and incident reporting.
+  - Check that new users complete the training before they get production access.
+  example: 'Export the LMS completion report and the HR active-user list; find the gap: comm -23 <(sort users.txt) <(sort trained.txt).'
+  expected: Every active user has a current training record. New users complete the training before they get access.
+  severity: Low
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - AT-2
+    - AT-2(2)
+    - AT-2(3)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-AT-002
+  sheet: NIST
+  category: AT
+  title: Test the phishing simulation results for privileged and general users
+  objective: Finds user groups that click phishing links at a rate above the target.
+  preconditions:
+  - A phishing simulation tool and permission to run a campaign. Use a safe landing page.
+  steps:
+  - Run a phishing simulation with a realistic lure to all users.
+  - Measure the click rate and the credential submission rate.
+  - Compare the results with the target rate from the policy.
+  - Break the results down by department and by privileged vs general users.
+  - Check that users who failed received follow-up training.
+  example: 'Run the simulation in the phishing platform; export the results; group by OU or department.'
+  expected: The click rate is below the policy target. Users who failed received additional training within the policy time.
+  severity: Low
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - AT-2(1)
+    - AT-6
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

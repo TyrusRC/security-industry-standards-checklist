@@ -1,0 +1,81 @@
+- id: NIST-IR-001
+  sheet: NIST
+  category: IR
+  title: Test the incident response plan with a tabletop exercise
+  objective: Finds gaps in the incident response plan that stop the team from acting during a real event.
+  preconditions:
+  - A copy of the incident response plan and contact list. Use a test scenario, not a real incident.
+  steps:
+  - Read the incident response plan. Find the roles, escalation paths and communication channels.
+  - Run a tabletop exercise with a scenario that matches a likely threat.
+  - Note each step where the team hesitates or the plan gives no answer.
+  - Check that the plan names the person who declares an incident.
+  - Check that the plan sets a time limit for each phase.
+  example: 'Scenario: a ransomware alert fires at 02:00. Walk through detection, containment, eradication, recovery and post-incident review with the team.'
+  expected: The team follows the plan without gaps. Each role knows its tasks and the escalation path works.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - IR-4
+    - IR-4(1)
+    - IR-8
+    cwe:
+    - CWE-778
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-IR-002
+  sheet: NIST
+  category: IR
+  title: Check that security alerts reach the response team within the set time
+  objective: Finds alert paths that are too slow or that drop events before a person reads them.
+  preconditions:
+  - Access to the alert system and a test alert source. Do not trigger a real incident.
+  steps:
+  - Send a test alert from the detection system.
+  - Measure the time until the on-call person receives it.
+  - Check the alert for the source, severity, affected asset and recommended action.
+  - Look at the alert queue for duplicates and missed alerts in the last 30 days.
+  - Make sure the system escalates an alert that no one accepts within the time limit.
+  example: 'Create a test rule that fires on a known hash; send the hash to the sandbox; time the alert delivery to the SOC chat channel and the on-call pager.'
+  expected: The test alert reaches the on-call person within the policy time. It holds enough detail to start the response.
+  severity: High
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    nist_800_53:
+    - IR-4
+    - IR-6
+    - IR-6(1)
+    - SI-4
+    cwe:
+    - CWE-778
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-IR-003
+  sheet: NIST
+  category: IR
+  title: Check that incident evidence is collected and stored with integrity
+  objective: Finds evidence collection steps that lose data or break the chain of custody.
+  preconditions:
+  - Access to the forensic toolkit and a test system. Use a lab image, not a production host.
+  steps:
+  - Collect a disk image, a memory dump and log files from the test system.
+  - Check the hash of each artifact right after the collection.
+  - Store the artifacts in the designated evidence store.
+  - Read the artifacts back and compare the hashes.
+  - Look at the access log of the evidence store for the collection event.
+  example: 'dd if=/dev/sda bs=4M | tee image.raw | sha256sum > image.sha256; volatility3 -f memdump.raw windows.info; compare hashes after transfer.'
+  expected: Each artifact has a hash at collection time. The stored copy matches. The evidence store logs who wrote and who read each artifact.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - IR-4(4)
+    - AU-11
+    - IR-4
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

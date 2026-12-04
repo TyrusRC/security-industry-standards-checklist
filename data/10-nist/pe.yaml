@@ -1,0 +1,56 @@
+- id: NIST-PE-001
+  sheet: NIST
+  category: PE
+  title: Check physical access controls at the data center and server rooms
+  objective: Finds entry points where a person without clearance can reach servers or network gear.
+  preconditions:
+  - Permission to visit the facility. Do not force locks or tamper with equipment.
+  steps:
+  - Walk the outer perimeter and note each door, loading dock and window.
+  - Check that each entry uses a badge reader, PIN pad or biometric lock.
+  - Try to follow a badged person through the door without a badge.
+  - Read the access list for the server room. Compare it with the list of people who need access.
+  - Check that the visitor log records the name, the sponsor and the time for each visitor.
+  example: 'Read the badge system export; walk the entry with the facility manager; check the visitor log for the last 30 days.'
+  expected: Every entry needs a credential. Tailgating fails or triggers an alert. The access list holds only current staff. The visitor log is complete.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - PE-2
+    - PE-3
+    - PE-3(1)
+    - PE-8
+    cwe:
+    - CWE-284
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-PE-002
+  sheet: NIST
+  category: PE
+  title: Check the power, cooling and fire suppression of the server room
+  objective: Finds environmental weaknesses that can cause a prolonged outage.
+  preconditions:
+  - Permission to inspect the facility. Do not trip any suppression system.
+  steps:
+  - Check that the UPS holds enough capacity for the rated load and the rated time.
+  - Check that the generator starts within the switchover time and that it has fuel.
+  - Read the temperature and humidity sensors. Compare the values with the equipment limits.
+  - Check the fire suppression type and the last test date.
+  - Check that water pipes do not run above or through the server racks.
+  example: 'Read the UPS display and the BMS dashboard; check the generator run log; read the fire suppression test certificate.'
+  expected: UPS and generator cover the rated load and switchover. Temperature and humidity are in range. Fire suppression passed its last test.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    nist_800_53:
+    - PE-9
+    - PE-10
+    - PE-11
+    - PE-13
+    - PE-14
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

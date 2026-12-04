@@ -1,0 +1,52 @@
+- id: NIST-MA-001
+  sheet: NIST
+  category: MA
+  title: Check that remote maintenance sessions use strong authentication and logging
+  objective: Finds remote maintenance paths that bypass normal access controls or leave no audit record.
+  preconditions:
+  - Read access to the remote access configuration and the maintenance log.
+  steps:
+  - List the remote maintenance tools and paths, such as VPN, SSH, RDP and vendor portals.
+  - Check that each path needs multi-factor authentication.
+  - Check that each session is logged with the technician name, the start time and the end time.
+  - Check that the session ends when the maintenance window closes.
+  - Make sure vendor accounts are disabled between maintenance windows.
+  example: 'Read the VPN and jump-host configurations; check the session recording system; list the vendor accounts and their status.'
+  expected: Each remote maintenance path needs MFA. Sessions are logged and time-bound. Vendor accounts are disabled when not in use.
+  severity: Medium
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    nist_800_53:
+    - MA-4
+    - MA-4(1)
+    - MA-4(3)
+    cwe:
+    - CWE-306
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-MA-002
+  sheet: NIST
+  category: MA
+  title: Check that maintenance tools are approved and stored in a controlled list
+  objective: Finds unauthorized tools on systems that could introduce malware or bypass controls.
+  preconditions:
+  - Read access to the approved tool list and the systems that maintenance staff use.
+  steps:
+  - Read the approved maintenance tool list.
+  - List the tools installed on a sample of systems that maintenance staff use.
+  - Compare the two lists and note each tool that is not approved.
+  - Check that the tools are at their latest patched version.
+  example: 'List installed software: dpkg -l; wmic product list; compare with the approved tool register.'
+  expected: Only approved tools are installed. Each tool is at a supported and patched version.
+  severity: Low
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - MA-3
+    - MA-3(1)
+    - MA-3(2)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

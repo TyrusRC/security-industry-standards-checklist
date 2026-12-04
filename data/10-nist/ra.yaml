@@ -1,0 +1,52 @@
+- id: NIST-RA-001
+  sheet: NIST
+  category: RA
+  title: Check the vulnerability scan schedule and coverage of all assets
+  objective: Finds assets that the vulnerability scanner does not reach or scan on time.
+  preconditions:
+  - Read access to the scanner configuration and the asset inventory.
+  steps:
+  - List the scan targets and compare them with the full asset inventory.
+  - Note each asset that is not in a scan target group.
+  - Read the scan schedule. Make sure it runs at least as often as the policy requires.
+  - Read the last scan report. Note failed scans and hosts that did not respond.
+  - Make sure the scanner uses credentials for authenticated scans on internal hosts.
+  example: 'Compare the scanner target list with the CMDB export; check the last scan date for each host: nessus-cli scan list; qualys-cli host list --last-scanned.'
+  expected: Every asset in the inventory appears in a scan group. The scan ran within the policy period. Failed hosts have a follow-up ticket.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - RA-5
+    - RA-5(2)
+    - RA-5(5)
+    cwe:
+    - CWE-1059
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-RA-002
+  sheet: NIST
+  category: RA
+  title: Check that critical and high vulnerabilities are fixed within the policy time
+  objective: Finds vulnerabilities that stay open past the remediation deadline.
+  preconditions:
+  - Read access to the vulnerability management system and the remediation policy.
+  steps:
+  - Read the remediation time limits for each severity level.
+  - List the open vulnerabilities with a severity of critical or high.
+  - Note each one whose age is past the time limit.
+  - Look for an approved exception for each overdue item.
+  - Make sure each exception has an owner and an expiry date.
+  example: 'Export the open findings: jira-cli search "project=VULN AND severity in (Critical,High) AND status != Done"; compare the creation date with the policy limit.'
+  expected: No critical or high vulnerability is past its time limit without an approved and time-bound exception.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - RA-5
+    - RA-5(6)
+    - SI-2
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

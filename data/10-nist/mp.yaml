@@ -1,0 +1,54 @@
+- id: NIST-MP-001
+  sheet: NIST
+  category: MP
+  title: Check that removable media is encrypted and controlled by policy
+  objective: Finds unencrypted or uncontrolled removable media that can carry data out of the organization.
+  preconditions:
+  - Read access to the endpoint protection configuration and the media policy.
+  steps:
+  - Read the policy on removable media, such as USB drives and external disks.
+  - Check the endpoint protection for USB device control rules.
+  - Connect an unapproved USB drive to a test workstation. Note whether the system blocks or logs it.
+  - Check that approved drives use hardware or software encryption.
+  - Check the asset register for issued removable media.
+  example: 'Plug a test USB stick into a managed workstation; check the endpoint detection log for the event; read the BitLocker To Go or LUKS status of an approved drive.'
+  expected: The endpoint blocks or logs unapproved media. Approved media is encrypted. The asset register lists each issued device.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    nist_800_53:
+    - MP-2
+    - MP-4
+    - MP-5
+    - MP-7
+    cwe:
+    - CWE-311
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-MP-002
+  sheet: NIST
+  category: MP
+  title: Check that decommissioned media is sanitized before disposal or reuse
+  objective: Finds storage media that keeps data after it leaves the organization.
+  preconditions:
+  - Access to the disposal process and a sample of decommissioned media. Use a lab drive for the wipe test.
+  steps:
+  - Read the media sanitization procedure. Find the method for each media type.
+  - Check the disposal log for certificates of destruction or wipe records.
+  - Run a wipe on a lab drive with the approved tool. Try to recover data from the wiped drive.
+  - Make sure SSDs use a secure erase command or physical destruction.
+  - Make sure the disposal log links each record to the asset register.
+  example: 'Wipe a lab drive: shred -vfz -n 3 /dev/sdX; or nvme format --ses=1 /dev/nvmeN; then try recovery with photorec.'
+  expected: The wipe tool leaves no recoverable data. Each disposed device has a sanitization record. SSDs use the vendor secure erase or are destroyed.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    nist_800_53:
+    - MP-6
+    - MP-6(1)
+    - MP-6(2)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

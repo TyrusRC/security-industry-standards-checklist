@@ -121,3 +121,36 @@
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
+- id: IOT-PHYS-005
+  sheet: IOT
+  category: PHYS
+  title: Test JTAG and UART debug port access and lock state
+  objective: Finds active debug interfaces that give shell or memory access to an attacker with physical access.
+  steps:
+  - Open the casing and find the JTAG and UART pads on the board.
+  - Connect a logic analyzer or bus pirate to each pad.
+  - Try to get a JTAG connection with OpenOCD or a vendor tool.
+  - Try to get a UART console at common baud rates.
+  - Check whether the debug port gives a root shell, a bootloader prompt or memory read access.
+  - Make sure the production fuses disable JTAG and UART gives no shell.
+  example: 'UART: screen /dev/ttyUSB0 115200 on each candidate pad. JTAG: openocd -f interface/ftdi.cfg -f target/chip.cfg. Check the boot log for shell prompts.'
+  expected: JTAG is disabled by hardware fuses on production units. UART gives no interactive shell and no bootloader access. Debug output is off or shows no secrets.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-1191
+    - CWE-489
+    cheatsheet:
+    - Drone_Security_Cheat_Sheet
+    attack:
+    - T0893
+    iot_top10:
+    - I10
+  sources_read:
+  - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
+  - sources/top10s/iot_map.md
+  - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
+  - sources/cwe/cwec_latest.xml.zip
+  - sources/attack/ics-attack.json

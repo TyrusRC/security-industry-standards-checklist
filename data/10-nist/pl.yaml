@@ -1,0 +1,47 @@
+- id: NIST-PL-001
+  sheet: NIST
+  category: PL
+  title: Check that the system security plan matches the current system state
+  objective: Finds gaps between the documented security controls and what is deployed.
+  preconditions:
+  - Read access to the system security plan and the system configuration.
+  steps:
+  - Read the system security plan. Note the boundary, the data flows and the listed controls.
+  - Compare the boundary diagram with the current network topology.
+  - Pick five controls from the plan. Check that each is deployed as described.
+  - Note each difference between the plan and the current state.
+  - Check the last review date of the plan. It must be within the review period.
+  example: 'Compare the plan boundary diagram with a live network scan: nmap -sn 10.0.0.0/24; compare the listed firewalls with the running rule sets.'
+  expected: The plan matches the deployed system. Each sampled control works as described. The plan was reviewed within the policy period.
+  severity: Low
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - PL-2
+    - PL-2(3)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-PL-002
+  sheet: NIST
+  category: PL
+  title: Check that rules of behavior are signed by all users before access
+  objective: Finds users who have access but did not sign the rules of behavior.
+  preconditions:
+  - Read access to the user list and the signed rules records.
+  steps:
+  - List all active user accounts.
+  - Compare the list with the signed rules of behavior records.
+  - Note each user with no signed record or an expired record.
+  - Check that the rules cover acceptable use, data handling and incident reporting.
+  example: 'Export the user list and the signed-rules tracker; find users with no match: comm -23 <(sort users.txt) <(sort signed.txt).'
+  expected: Every active user has a signed and current rules of behavior record.
+  severity: Low
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - PL-4
+    - PL-4(1)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

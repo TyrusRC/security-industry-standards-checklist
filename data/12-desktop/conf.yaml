@@ -129,3 +129,60 @@
   - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/cwe/cwec_latest.xml.zip
+- id: DESK-CONF-006
+  sheet: DESK
+  category: CONF
+  title: Check the auto-update mechanism for signature and TLS
+  objective: Finds update channels that an attacker on the network can hijack to run code.
+  steps:
+  - Start the product and trigger an update check.
+  - Capture the update traffic with a proxy.
+  - Make sure the download uses TLS with certificate validation.
+  - Replace the update package with a changed copy in a lab proxy.
+  - Make sure the client rejects the changed package.
+  - Check that the signature key is not in the client binary.
+  example: mitmproxy to intercept the update URL; replace the binary and resign with a test key; Procmon for file writes during the update.
+  expected: The client downloads updates over TLS and checks a code signature before it runs the update. A changed package is rejected.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-494
+    - CWE-295
+    - CWE-345
+    desktop_top10:
+    - DA8
+    - DA7
+  sources_read:
+  - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
+  - sources/repos/www-project-desktop-app-security-top-10/index.md
+  - sources/cwe/cwec_latest.xml.zip
+- id: DESK-CONF-007
+  sheet: DESK
+  category: CONF
+  title: Check COM and DCOM objects for access control
+  objective: Finds COM objects that any user or remote host can call to run code or read data.
+  steps:
+  - List the COM classes the product registers in HKCR\CLSID and HKLM\Software\Classes\CLSID.
+  - Read the launch and access permissions of each object with dcomcnfg or the registry.
+  - Check for objects that allow remote activation.
+  - Call each object from a low-privilege user in a lab.
+  - Make sure the object rejects the call or runs with the caller rights.
+  example: OleViewDotNet to list COM objects; dcomcnfg to read DCOM launch and access permissions; PowerShell [System.Activator]::CreateInstance to test activation.
+  expected: COM objects allow activation only by the needed accounts. No object allows remote activation without authentication. DCOM access and launch rights are set to named groups.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-732
+    - CWE-306
+    desktop_top10:
+    - DA6
+    - DA5
+  sources_read:
+  - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
+  - sources/repos/www-project-desktop-app-security-top-10/index.md
+  - sources/cwe/cwec_latest.xml.zip

@@ -1,0 +1,54 @@
+- id: NIST-SR-001
+  sheet: NIST
+  category: SR
+  title: Check that third-party components have a software bill of materials
+  objective: Finds software and firmware with unknown components that cannot be checked for vulnerabilities.
+  preconditions:
+  - Read access to the SBOM files and the dependency management system.
+  steps:
+  - List the systems that the organization builds or buys.
+  - For each system, find the software bill of materials.
+  - Note each system with no SBOM or an SBOM older than the last release.
+  - Pick a sample of SBOM entries and check them against the vulnerability database.
+  - Make sure the SBOM format is machine-readable, such as SPDX or CycloneDX.
+  example: 'syft packages ./app -o cyclonedx-json > sbom.json; grype sbom:sbom.json; compare with the vendor-provided SBOM.'
+  expected: Each system has a current and machine-readable SBOM. The SBOM entries match the installed components.
+  severity: Medium
+  test_type:
+  - Config Review
+  - Automated
+  refs:
+    nist_800_53:
+    - SR-4
+    - SR-4(3)
+    - SR-4(4)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-SR-002
+  sheet: NIST
+  category: SR
+  title: Check that supplier access and code contributions go through a review gate
+  objective: Finds supplier access paths that bypass the review process and can introduce malicious code.
+  preconditions:
+  - Read access to the supplier access policy and the code review workflow.
+  steps:
+  - List the suppliers with access to source code, build systems or production systems.
+  - Check that each supplier account uses MFA and is scoped to only the needed repositories.
+  - Check the code review workflow. Make sure no external contributor can merge without an internal review.
+  - Check the build pipeline for steps that pull code from supplier-owned repositories.
+  - Look at the audit log for supplier commits or deployments in the last 90 days.
+  example: 'List the GitHub outside collaborators: gh api orgs/{org}/outside_collaborators; check the branch protection rules for required reviews.'
+  expected: Supplier accounts use MFA and least privilege. No external commit merges without an internal review. Build inputs from suppliers are pinned and checked.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - SR-3
+    - SR-6
+    - SR-6(1)
+    - SA-12
+    cwe:
+    - CWE-829
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json

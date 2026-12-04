@@ -1,0 +1,73 @@
+- id: NIST-CA-001
+  sheet: NIST
+  category: CA
+  title: Check that each system has a current authorization to operate
+  objective: Finds systems that run in production without an approved authorization decision.
+  preconditions:
+  - Read access to the authorization records and the system inventory.
+  steps:
+  - List all production systems from the inventory.
+  - Find the authorization to operate record for each system.
+  - Note each system with no record or an expired record.
+  - Check that the authorizing official signed each record.
+  - Check that each record names the accepted risks and the conditions.
+  example: 'Compare the CMDB system list with the authorization tracker; flag each entry with no ATO or an ATO past its expiry.'
+  expected: Every production system has a current and signed authorization to operate. No system runs past its expiry without a renewal.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - CA-6
+    - CA-6(1)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-CA-002
+  sheet: NIST
+  category: CA
+  title: Check that the plan of action and milestones tracks all open findings
+  objective: Finds security findings that are not tracked or that have no remediation date.
+  preconditions:
+  - Read access to the POA&M register and the latest assessment report.
+  steps:
+  - Read the latest assessment or audit report. List the findings.
+  - Open the plan of action and milestones register.
+  - Check that each finding from the report appears in the register.
+  - Check that each entry has an owner, a target date and a status.
+  - Note each entry that is past its target date without a closure or an approved extension.
+  example: 'Cross-reference the audit findings spreadsheet with the POA&M tracker.'
+  expected: Every open finding is in the register with an owner and a target date. No entry is overdue without an approved extension.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - CA-5
+    - CA-5(1)
+    - PM-4
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+- id: NIST-CA-003
+  sheet: NIST
+  category: CA
+  title: Check the connections to external systems for agreements and controls
+  objective: Finds network connections to external organizations that have no agreement or no boundary control.
+  preconditions:
+  - Read access to the interconnection agreements and the firewall rules.
+  steps:
+  - List all network connections to systems outside the authorization boundary.
+  - Find the interconnection security agreement for each connection.
+  - Check that each agreement names the data types, the security controls and the review date.
+  - Read the firewall rules for each connection. Make sure only the agreed traffic is allowed.
+  - Note each connection with no agreement or an expired agreement.
+  example: 'List the firewall rules that allow traffic to external ASNs; compare with the ISA register.'
+  expected: Every external connection has a current agreement. The firewall rules match the agreed traffic.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - CA-3
+    - CA-3(6)
+  sources_read:
+  - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
