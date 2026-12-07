@@ -206,3 +206,30 @@
   - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/cwe/cwec_latest.xml.zip
+
+- id: DESK-DATA-008
+  sheet: DESKTOP
+  category: DATA
+  title: Check CLI config file permissions and secret storage
+  objective: Find CLI config files that hold tokens with world-readable permissions or without OS keychain use.
+  preconditions:
+  - Access to the host where the CLI stores config.
+  steps:
+  - List config files the CLI reads and record the mode and owner of each.
+  - Grep the files for token, password, api_key and secret patterns.
+  - Check whether the CLI supports a keychain backend such as macOS Keychain or GNOME Keyring.
+  - Try to load the CLI as another user and record access failures.
+  example: ls -la ~/.mycli/config ; stat -c '%a %U' ~/.mycli/credentials
+  expected: Config holding secrets is mode 0600 owned by the user, or the CLI stores tokens in the OS keychain.
+  severity: Medium
+  test_type: Config Review
+  refs:
+    cwe:
+    - CWE-276
+    - CWE-312
+    attack:
+    - T1552.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+  sources_read:
+  - sources/repos/hacktricks/src/linux-hardening/privilege-escalation/README.md

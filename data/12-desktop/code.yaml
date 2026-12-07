@@ -190,3 +190,28 @@
   - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/cwe/cwec_latest.xml.zip
+
+- id: DESK-CODE-008
+  sheet: DESKTOP
+  category: CODE
+  title: Check shell completion scripts for command injection
+  objective: Find CLI tools whose completion scripts source files from a user-writable directory or run attacker code.
+  preconditions:
+  - A target CLI with shell completion installed.
+  steps:
+  - Read the completion script the CLI ships for bash, zsh and fish.
+  - Look for source, eval or $(...) calls that read a file in a world-writable path.
+  - Write a malicious file and type the CLI name plus Tab in a new shell.
+  - Check whether the script pins the completion path to the user home.
+  example: source $(which mycli-completion) ; echo 'echo pwned' > /tmp/mycli-cache ; type mycli<TAB>
+  expected: Completion scripts source only user-owned paths and do not run file content as code.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-78
+    - CWE-94
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+  sources_read:
+  - sources/repos/hacktricks/src/linux-hardening/privilege-escalation/README.md

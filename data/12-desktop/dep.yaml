@@ -122,3 +122,30 @@
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/repos/CheatSheetSeries/cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
+
+- id: DESK-DEP-005
+  sheet: DESKTOP
+  category: DEP
+  title: Check CLI update channel for signed artifacts and pin
+  objective: Find CLI tools whose self-update downloads binaries over HTTP or without a pinned signing key.
+  preconditions:
+  - A target CLI with self-update.
+  steps:
+  - Run the self-update with a proxy and record the update URL and signature check.
+  - Replace the update binary with an unsigned copy and read the CLI reaction.
+  - Check that the update URL uses TLS and pins a certificate or a signing key.
+  - Audit the lockfile or manifest for the pinned release hash.
+  example: mitmproxy -p 8080 ; mycli self-update ; check Authorization and Signature headers
+  expected: Self-update runs over TLS, refuses unsigned binaries, and pins a signing key or a release hash.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-494
+    - CWE-347
+    attack:
+    - T1195.002
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+  sources_read:
+  - sources/repos/hacktricks/src/linux-hardening/privilege-escalation/README.md

@@ -125,3 +125,28 @@
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/repos/CheatSheetSeries/cheatsheets/Logging_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
+
+- id: DESK-LOG-005
+  sheet: DESKTOP
+  category: LOG
+  title: Test CLI argv for secret flag and process-list leak
+  objective: Find CLI commands that take secrets on the command line where any local user can read /proc argv.
+  preconditions:
+  - A target CLI binary on a multi-user host.
+  steps:
+  - Read the CLI help for every flag that takes a token, password or key.
+  - Run the command with a secret flag and read /proc/<pid>/cmdline from a second shell.
+  - Confirm the secret shows up in ps output and in the bash history file.
+  - Check whether the CLI supports --password-stdin or an env variable alternative.
+  example: mycli login --token s3cr3t ; cat /proc/$(pgrep mycli)/cmdline
+  expected: The CLI reads secrets from stdin, env or a file, and refuses or warns on flag-based secrets.
+  severity: Medium
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-214
+    - CWE-200
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+  sources_read:
+  - sources/repos/hacktricks/src/linux-hardening/privilege-escalation/README.md

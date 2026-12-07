@@ -156,3 +156,30 @@
   - sources/repos/www-project-desktop-app-security-top-10/tab_detaileddescription.md
   - sources/repos/www-project-desktop-app-security-top-10/index.md
   - sources/cwe/cwec_latest.xml.zip
+
+- id: DESK-COMM-006
+  sheet: DESKTOP
+  category: COMM
+  title: Test CLI subprocess environment for secret leak
+  objective: Find CLI tools that spawn hooks or plugins and pass the parent environment without filtering.
+  preconditions:
+  - A CLI with hook or plugin support.
+  steps:
+  - Set a known secret in MYCLI_TOKEN and run the CLI.
+  - Trigger a hook that runs a shell script that prints env to a log.
+  - Read the log for the secret.
+  - Check the CLI documentation for an allowlist of env passed to subprocesses.
+  example: export MYCLI_TOKEN=s3cr3t ; mycli run --hook=/tmp/dump.sh ; cat /tmp/env.log
+  expected: Subprocesses get only an allowlisted env, and secrets are redacted in logs.
+  severity: Medium
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-526
+    - CWE-209
+    attack:
+    - T1552.007
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+  sources_read:
+  - sources/repos/hacktricks/src/linux-hardening/privilege-escalation/README.md
