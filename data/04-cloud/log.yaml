@@ -175,3 +175,30 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Logging_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Microservices_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Cloud_Architecture_Cheat_Sheet.md
+
+- id: CLD-LOG-018
+  sheet: CLOUD
+  category: LOG
+  title: Check CloudTrail organization trail and immutable S3 storage
+  objective: Find AWS accounts that lack an organization-wide CloudTrail or whose log bucket allows deletes and overwrites.
+  preconditions:
+  - Read access to CloudTrail and the trail S3 bucket.
+  steps:
+  - Run aws cloudtrail describe-trails and confirm IsOrganizationTrail is true for at least one trail.
+  - Check the trail covers management and read-write events and that log file validation is on.
+  - Inspect the destination S3 bucket for Object Lock, versioning and MFA delete.
+  - Audit IAM for any principal that can call StopLogging or DeleteTrail.
+  example: aws cloudtrail describe-trails --include-shadow-trails ; aws s3api get-object-lock-configuration --bucket <trail-bucket>
+  expected: An org trail covers all regions, log file validation is on, and the bucket uses Object Lock and versioning.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-778
+    - CWE-693
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security/aws-services/aws-cloudtrail-enum
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/aws-security/aws-services/aws-cloudtrail-enum/README.md

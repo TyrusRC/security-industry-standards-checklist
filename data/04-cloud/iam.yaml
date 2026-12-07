@@ -211,3 +211,341 @@
   - sources/top10s/cnas_index.md
   - sources/repos/CheatSheetSeries/cheatsheets/Microservices_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Serverless_FaaS_Security_Cheat_Sheet.md
+
+- id: CLD-IAM-023
+  sheet: CLOUD
+  category: IAM
+  title: Test Entra ID device code flow for phishing exposure
+  objective: Find tenants that allow device code flow for all apps and lack Conditional Access on authorization endpoints.
+  preconditions:
+  - A test Entra tenant with at least one app registration.
+  steps:
+  - List Entra applications that allow device code grant through Microsoft Graph.
+  - Start a device code flow on a test tenant and read the user_code and verification_uri.
+  - Send the user_code to a lab victim and record the access token on approval.
+  - Check Conditional Access for rules that block device code on high-privilege accounts.
+  example: curl -X POST https://login.microsoftonline.com/{tenant}/oauth2/v2.0/devicecode -d 'client_id={id}&scope=https://graph.microsoft.com/.default'
+  expected: Device code is off by default, high-privilege apps block it, and CA blocks new-device token issuance.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-290
+    - CWE-287
+    attack:
+    - T1566.002
+    - T1078.004
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-unauthenticated-enum-and-initial-entry
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/azure-security/az-unauthenticated-enum-and-initial-entry/README.md
+- id: CLD-IAM-024
+  sheet: CLOUD
+  category: IAM
+  title: Test Azure apps for Managed Identity SSRF to IMDS
+  objective: Find Azure web apps and functions that fetch user URLs and reach the Managed Identity metadata endpoint.
+  preconditions:
+  - An Azure app or function with Managed Identity enabled.
+  steps:
+  - Find fetch endpoints on the app that accept a user-supplied URL.
+  - Submit http://169.254.169.254/metadata/identity/oauth2/token with api-version and resource query as the URL.
+  - Read the response for an access_token field returned by the IMDS endpoint.
+  - Check the app config for Metadata header requirement and for egress rules.
+  example: curl -X POST https://app.example/fetch -d 'url=http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/'
+  expected: The app blocks requests to 169.254.169.254 and IMDS requires the Metadata true header on every call.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-918
+    attack:
+    - T1552.005
+    - T1078.004
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-services
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/azure-security/az-services/README.md
+- id: CLD-IAM-025
+  sheet: CLOUD
+  category: IAM
+  title: Test Azure Storage SAS tokens for over-broad scope
+  objective: Find Storage accounts that issue SAS tokens with container-wide permissions or long expiry.
+  preconditions:
+  - Read access to the Storage account and to Azure Monitor logs.
+  steps:
+  - List SAS token issuance events from the last 30 days in Azure Monitor.
+  - Parse each SAS for signedResource, signedPermission and signedExpiry fields.
+  - Flag any SAS with permissions beyond read on a specific blob or expiry past 24 hours.
+  - Check for Stored Access Policies instead of ad-hoc user-delegation SAS.
+  example: az storage account generate-sas --permissions rwdlacup --expiry 2030-01-01 — flag as over-broad
+  expected: SAS tokens use short expiry, least privilege, and a Stored Access Policy anchors revocation.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-732
+    - CWE-285
+    attack:
+    - T1552.001
+    - T1530
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-services
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/azure-security/az-services/README.md
+- id: CLD-IAM-026
+  sheet: CLOUD
+  category: IAM
+  title: Check Azure Key Vault access model and least privilege
+  objective: Find Key Vaults in access-policy mode or that grant data-plane rights to broad groups.
+  preconditions:
+  - Read access to Key Vault properties and role assignments.
+  steps:
+  - List Key Vaults and read EnableRbacAuthorization on each one.
+  - For RBAC mode, list role assignments at vault scope and flag Key Vault Secrets User at subscription scope.
+  - For access-policy mode, list each policy and flag Get, List, Decrypt or Unwrap-Key to non-admin.
+  - Check Soft-delete and Purge-protection are on for every production vault.
+  example: az keyvault show --name <vault> | jq .properties.enableRbacAuthorization
+  expected: Vaults use RBAC, data-plane rights go to small groups, Soft-delete and Purge-protection are on.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-732
+    - CWE-285
+    attack:
+    - T1552.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-services
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/azure-security/az-services/README.md
+- id: CLD-IAM-027
+  sheet: CLOUD
+  category: IAM
+  title: Test Entra ID against OAuth illicit consent apps
+  objective: Find tenants where any user can consent to third-party apps that request Mail.Read or Files.Read.
+  preconditions:
+  - A test tenant with a standard user account.
+  steps:
+  - Read the tenant user-consent setting through the authorizationPolicy Graph endpoint.
+  - Submit a lab OAuth app that asks for Mail.Read and Files.Read and record the consent screen.
+  - Confirm a standard user can grant consent without admin review.
+  - Read the audit log for Add app role assignment events on sensitive scopes.
+  example: GET /policies/authorizationPolicy — permissionGrantPolicyIdsAssignedToDefaultUserRole should be empty
+  expected: Standard users cannot consent to third-party apps, admin consent workflow is on, and the audit log fires.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-285
+    - CWE-287
+    attack:
+    - T1528
+    - T1550.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-persistence
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/azure-security/az-persistence/README.md
+- id: CLD-IAM-028
+  sheet: CLOUD
+  category: IAM
+  title: Test Conditional Access for legacy auth and ROPC bypass
+  objective: Find CA policies that scope to Browser only or that let the ROPC flow skip MFA.
+  preconditions:
+  - A test tenant with Conditional Access policies defined.
+  steps:
+  - List CA policies and flag any that scope to Browser only, not to All Client Apps.
+  - Try POP, IMAP or SMTP AUTH against the tenant with test credentials.
+  - Try an ROPC token request and record whether it gets a token without MFA.
+  - Check Sign-in logs for legacy auth usage over the last 30 days.
+  example: curl -X POST https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token -d 'grant_type=password&client_id=<id>&username=<u>&password=<p>&scope=<s>'
+  expected: All CA policies apply to all client apps, legacy auth is off, and ROPC flows need MFA.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-287
+    - CWE-308
+    attack:
+    - T1078.004
+    - T1110
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-lateral-movement-cloud-on-prem
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/azure-security/az-lateral-movement-cloud-on-prem/README.md
+- id: CLD-IAM-029
+  sheet: CLOUD
+  category: IAM
+  title: Test Azure DevOps service connections for over-broad OIDC trust
+  objective: Find federated credentials on Entra app registrations that trust any project or branch in Azure DevOps.
+  preconditions:
+  - Read access to Entra app registrations and Azure DevOps service connections.
+  steps:
+  - List federatedIdentityCredentials for each app registration through Graph.
+  - Read subject, issuer and audience on each credential.
+  - Flag any subject that uses wildcards or trusts any project or branch.
+  - Check that the trusted service connection locks down pipelines and approval.
+  example: GET /applications/{id}/federatedIdentityCredentials — subject should be sc://org/project/connection
+  expected: Each federated credential binds to one ADO service connection with issuer and audience pinned.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-285
+    - CWE-284
+    attack:
+    - T1078.004
+    - T1098.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-ci-cd
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-ci-cd/README.md
+- id: CLD-IAM-030
+  sheet: CLOUD
+  category: IAM
+  title: Check AD Connect sync account rights and MSOL privileges
+  objective: Find hybrid tenants where the on-prem AD Connect sync account has broad rights that reach cloud admin.
+  preconditions:
+  - Lab hybrid tenant with AD Connect installed.
+  steps:
+  - Find the AD Connect server and the on-prem MSOL_ account.
+  - List rights of MSOL_ against AD, including DCSync replication rights.
+  - List Entra directory roles that bind to the sync account in the cloud tenant.
+  - Check that the sync server is a Tier 0 asset with admin-tier logons only.
+  example: Get-ADUser -Filter 'samAccountName -like "MSOL_*"' ; Get-AzureADDirectoryRole
+  expected: AD Connect runs on Tier 0, MSOL_ rights are limited, and no human Entra role lives on the sync account.
+  severity: Critical
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-269
+    - CWE-732
+    attack:
+    - T1078.002
+    - T1003
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-lateral-movement-cloud-on-prem
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/azure-security/az-lateral-movement-cloud-on-prem/README.md
+
+- id: CLD-IAM-031
+  sheet: CLOUD
+  category: IAM
+  title: Test EC2 instances for IMDSv2 required mode
+  objective: Find EC2 instances that still answer IMDSv1 queries and leak role credentials through SSRF.
+  preconditions:
+  - An EC2 instance with an IAM role attached.
+  steps:
+  - List EC2 instances and read HttpTokens and HttpEndpoint on each.
+  - Send an IMDSv1 GET to http://169.254.169.254/latest/meta-data/iam/security-credentials/ from a test host.
+  - Repeat with IMDSv2 token flow and compare the response.
+  - Check that HttpTokens is set to required and HttpPutResponseHopLimit is 1.
+  example: aws ec2 describe-instances --query 'Reservations[*].Instances[*].MetadataOptions'
+  expected: Every instance sets HttpTokens required and the IMDSv1 call returns 401.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-306
+    - CWE-918
+    attack:
+    - T1552.005
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/aws-security/README.md
+- id: CLD-IAM-032
+  sheet: CLOUD
+  category: IAM
+  title: Test STS AssumeRole chains for principal and external-id drift
+  objective: Find roles whose trust policy allows wide principals, skips external id, or runs deep chains that erase caller identity.
+  preconditions:
+  - Read access to IAM and CloudTrail.
+  steps:
+  - List IAM roles and read each AssumeRolePolicyDocument.
+  - Flag Principal set to * or Service without a scoped condition.
+  - Flag cross-account trust without an ExternalId or MFA condition.
+  - Trace multi-hop chains in CloudTrail and record the final session-name.
+  example: aws iam list-roles --query 'Roles[*].{A:RoleName,P:AssumeRolePolicyDocument}' > roles.json
+  expected: Every cross-account trust requires ExternalId, Principal is scoped, and chains do not erase the origin identity.
+  severity: High
+  test_type: Config Review
+  refs:
+    cwe:
+    - CWE-284
+    - CWE-287
+    attack:
+    - T1098.001
+    - T1550.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security/aws-privilege-escalation
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/aws-security/aws-privilege-escalation/README.md
+- id: CLD-IAM-033
+  sheet: CLOUD
+  category: IAM
+  title: Test GCP Workload Identity Federation trust conditions
+  objective: Find Workload Identity Pools that trust any external subject or that skip attribute conditions on the issuer.
+  preconditions:
+  - Read access to GCP IAM and Workload Identity Pools.
+  steps:
+  - List Workload Identity Pools and their providers with gcloud.
+  - Read the attribute mapping and attribute condition on each provider.
+  - Flag providers that map attribute.sub to google.sub without an attribute condition.
+  - Check the IAM policy on each service account and flag broad workloadIdentityUser bindings.
+  example: gcloud iam workload-identity-pools providers describe <prov> --workload-identity-pool=<pool> --location=global
+  expected: Every provider sets an attribute condition and the service account binding is scoped to one subject.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-285
+    - CWE-287
+    attack:
+    - T1078.004
+    - T1098.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/gcp-security
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/gcp-security/README.md
+- id: CLD-IAM-034
+  sheet: CLOUD
+  category: IAM
+  title: Test GCE instances for metadata v1 header and SSH keys
+  objective: Find GCE instances with legacy metadata endpoints on or that keep project-wide SSH keys.
+  preconditions:
+  - Read access to GCE instance metadata and IAM.
+  steps:
+  - List instances and read the Metadata-Flavor requirement and legacy endpoint setting.
+  - Send a GET to http://metadata.google.internal/computeMetadata/v1/ with and without Metadata-Flavor Google.
+  - Check the instance config for block-project-ssh-keys set to true.
+  - List serviceAccounts.scopes on each instance and flag cloud-platform scope.
+  example: gcloud compute instances describe <inst> --format='value(metadata.items)'
+  expected: Legacy metadata is off, Metadata-Flavor header is required, and project SSH keys are blocked per instance.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-306
+    - CWE-918
+    attack:
+    - T1552.005
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/gcp-security/gcp-services
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/gcp-security/gcp-services/README.md

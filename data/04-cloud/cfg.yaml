@@ -203,3 +203,59 @@
   - sources/repos/www-project-cloud-native-application-security-top-10/2022/en/src/0x07_vuln_components.md
   - sources/top10s/cnas_index.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Cloud_Architecture_Cheat_Sheet.md
+
+- id: CLD-CFG-031
+  sheet: CLOUD
+  category: CFG
+  title: Check S3 buckets for Block Public Access at account and bucket
+  objective: Find S3 buckets that override the Block Public Access account setting or that keep public ACLs.
+  preconditions:
+  - Read access to the AWS account and all buckets.
+  steps:
+  - Read the account-level Block Public Access on each AWS account.
+  - List buckets with GetPublicAccessBlock and flag any override.
+  - Scan bucket policies and ACLs for AllUsers or AuthenticatedUsers grants.
+  - Try a signed-out GetObject on each flagged bucket and record the response.
+  example: aws s3api get-public-access-block --bucket <name>
+  expected: Block Public Access is on at account and bucket, and no bucket grants to AllUsers or AuthenticatedUsers.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-732
+    - CWE-284
+    attack:
+    - T1530
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security/aws-services/aws-s3-athena-and-glacier-enum
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/aws-security/aws-services/aws-s3-athena-and-glacier-enum/README.md
+- id: CLD-CFG-032
+  sheet: CLOUD
+  category: CFG
+  title: Check GCS buckets for allUsers and allAuthenticatedUsers access
+  objective: Find GCS buckets where allUsers or allAuthenticatedUsers hold any role on bucket or object IAM.
+  preconditions:
+  - Read access to GCS buckets across projects.
+  steps:
+  - List buckets in each project and read the bucket IAM policy.
+  - Flag any binding to allUsers or allAuthenticatedUsers with any role.
+  - Check the bucket-level PublicAccessPrevention is set to enforced.
+  - Scan object ACLs if UniformBucketLevelAccess is off and record public objects.
+  example: gcloud storage buckets get-iam-policy gs://<bucket> --format=json
+  expected: No bucket grants to allUsers or allAuthenticatedUsers, PublicAccessPrevention is enforced, and UBLA is on.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-732
+    attack:
+    - T1530
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/gcp-security/gcp-services/gcp-storage-enum
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/gcp-security/gcp-services/gcp-storage-enum/README.md
