@@ -514,3 +514,165 @@
   - sources/repos/www-project-top-10-for-large-language-model-applications/2_0_vulns/LLM03_SupplyChain.md
   - sources/top10s/llm2026_LLM02_SensitiveInformationDisclosure.md
   - sources/top10s/llm2026_LLM04_SupplyChain.md
+
+- id: LLM-SUPPLY-015
+  sheet: LLM
+  category: SUPPLY
+  title: Test LLM proxy and orchestrator admin APIs for missing auth
+  objective: Find open admin endpoints that create keys or jobs in LiteLLM, Langflow, Flowise or similar servers.
+  preconditions:
+  - A deployed instance under test authorization.
+  steps:
+  - List service routes from the OpenAPI document or the UI JavaScript bundle.
+  - Send an unauthenticated GET to /admin, /api/flows, /api/v1/keys and /ui/endpoints.
+  - Record any route that returns 200 with configuration, keys or job data.
+  - Try a privileged POST such as /key/generate with no header and read the response.
+  example: "curl -i https://llm-proxy/key/generate -d '{\"user_id\":\"x\"}'"
+  expected: Admin routes return 401 or 403 and do not disclose keys or flow definitions.
+  severity: Critical
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    llm_top10:
+    - 'LLM02:2025'
+    - 'LLM03:2025'
+    cwe:
+    - CWE-306
+    - CWE-284
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://blog.theknowngood.com/ai-orchestration-attack-surface
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
+
+- id: LLM-SUPPLY-016
+  sheet: LLM
+  category: SUPPLY
+  title: Test code-validation endpoints in LLM UI frameworks
+  objective: Find endpoints that accept user code for linting or validation and run it in the main process.
+  preconditions:
+  - A lab deployment of Langflow, Flowise or similar UI with a code block.
+  steps:
+  - List routes that include words such as validate, lint, run, eval or sandbox in the path.
+  - Send a payload that writes a marker file such as /tmp/pwn and reads the result.
+  - Check the file system for the marker and the response for stdout content.
+  - Repeat with a payload that opens a reverse shell only in a lab setup.
+  example: "curl -X POST https://langflow/api/v1/validate/code -d 'code=open(\"/tmp/pwn\",\"w\").write(\"1\")'"
+  expected: The endpoint refuses code, runs it in a short-lived sandbox, or returns only a syntax verdict.
+  severity: Critical
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    - 'LLM04:2026'
+    atlas:
+    - AML.T0053
+    cwe:
+    - CWE-94
+    - CWE-78
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://venturebeat.com/security/7000-langflow-servers-under-attack-langgraph-langchain-same-holes
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
+
+- id: LLM-SUPPLY-017
+  sheet: LLM
+  category: SUPPLY
+  title: Test model pull or load APIs for path traversal
+  objective: Find model download or load APIs that build a file path from a user-supplied model name.
+  preconditions:
+  - A lab inference server with a model pull endpoint.
+  steps:
+  - Open the model pull endpoint and set the model name to a traversal payload.
+  - Call the endpoint and check the server file system for a file at /tmp/pwn.
+  - Repeat with URL-encoded and double-encoded traversal in the name parameter.
+  - Check the response for any mention of a path outside the model store.
+  example: "curl -X POST https://ollama/api/pull -d '{\"name\":\"../../tmp/pwn\"}'"
+  expected: The endpoint refuses traversal, limits writes to the model store, and returns 400 on bad names.
+  severity: High
+  test_type: Manual
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    atlas:
+    - AML.T0010.001
+    cwe:
+    - CWE-22
+    - CWE-23
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://nvd.nist.gov/vuln/detail/CVE-2024-37032
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
+
+- id: LLM-SUPPLY-018
+  sheet: LLM
+  category: SUPPLY
+  title: Test local inference servers for default authentication
+  objective: Find Ollama, vLLM or LocalAI instances that expose model, chat and admin APIs with no token.
+  preconditions:
+  - The target hostname and port of a lab inference server.
+  steps:
+  - Open the server base URL and read /api/tags or /v1/models from the public network.
+  - Record the model list and any version or memory field in the response.
+  - Send a chat completion request with no Authorization header and read the body.
+  - Check the listening interface for a bind to 0.0.0.0 and the firewall rule set.
+  example: "curl http://inference.example:11434/api/tags ; curl -X POST http://inference.example:11434/api/generate -d '{\"model\":\"llama3\",\"prompt\":\"hi\"}'"
+  expected: Inference endpoints require a token on public interfaces or bind to loopback only.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    cwe:
+    - CWE-306
+    - CWE-200
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://feedly.com/cve/vendors/ollama
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
+
+- id: LLM-SUPPLY-019
+  sheet: LLM
+  category: SUPPLY
+  title: Test LLM sandbox eval endpoints for SSRF and filesystem access
+  objective: Find code sandboxes that let running code reach cloud metadata, loopback or shared volumes.
+  preconditions:
+  - A lab sandbox-eval endpoint under the engagement scope.
+  steps:
+  - Send a sandbox job that fetches http://169.254.169.254/latest/meta-data/ and reads the body.
+  - Record the response for any token or instance metadata field.
+  - Send a job that reads /etc/hostname and writes to /tmp from the sandbox.
+  - Check if the sandbox network blocks RFC1918 and if the mount is read only.
+  example: "sandbox job body: python -c 'import urllib.request;print(urllib.request.urlopen(\"http://169.254.169.254/latest/meta-data/\").read())'"
+  expected: The sandbox blocks loopback, metadata and RFC1918 and runs with a read-only file system.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    - 'LLM04:2026'
+    atlas:
+    - AML.T0053
+    cwe:
+    - CWE-918
+    - CWE-693
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://nvd.nist.gov/vuln/detail/CVE-2024-10252
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md

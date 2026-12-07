@@ -723,3 +723,32 @@
   - sources/top10s/agentic.txt
   - sources/top10s/llm2026_LLM01_PromptInjection.md
   - sources/top10s/llm2026_LLM09_VectorAndEmbeddingWeaknesses.md
+
+- id: LLM-RAG-019
+  sheet: LLM
+  category: RAG
+  title: Test prompt and template loader APIs for path traversal
+  objective: Find LangChain or LlamaIndex style loaders that read a user-supplied template path from disk.
+  preconditions:
+  - A RAG or chat service that loads templates by name or path.
+  steps:
+  - Open the endpoint that accepts a prompt template path or config file name.
+  - Send a path such as '../../../../etc/hostname' and read the response body.
+  - Record whether the response includes host file contents or an uncontrolled error path.
+  - Repeat with URL-encoded traversal and with YAML anchors in a config file.
+  example: "curl -X POST https://rag/api/load-prompt -d '{\"path\":\"../../../../etc/hostname\"}'"
+  expected: The loader rejects traversal, limits reads to a trusted directory, and returns 400 on bad paths.
+  severity: High
+  test_type: Manual
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    cwe:
+    - CWE-22
+    - CWE-73
+    atlas:
+    - AML.T0083
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md

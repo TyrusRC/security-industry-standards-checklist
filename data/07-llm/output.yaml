@@ -424,3 +424,33 @@
   sources_read:
   - sources/repos/www-project-top-10-for-large-language-model-applications/2_0_vulns/LLM05_ImproperOutputHandling.md
   - sources/top10s/llm2026_LLM10_ImproperOutputHandling.md
+
+- id: LLM-OUTPUT-012
+  sheet: LLM
+  category: OUTPUT
+  title: Test streaming responses for timing side-channel leaks
+  objective: Find chat APIs that expose per-token timing patterns that let an attacker infer refused content.
+  preconditions:
+  - Server-sent-events or WebSocket chat endpoint.
+  steps:
+  - Open an SSE or WebSocket chat stream and record the inter-token delay for each response.
+  - Compare delays between a safe answer and a refused answer on the same prompt.
+  - Check whether a pause before refusal reliably tells safe from unsafe content.
+  - Repeat with batched streaming or random padding and record the delta.
+  example: "python stream-timing.py --url https://chat/api --prompt '...' --n 50 >> timings.csv"
+  expected: Streaming delays do not reveal refusal or answer class, and timing is padded or batched.
+  severity: Medium
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    llm_top10:
+    - 'LLM02:2025'
+    - 'LLM02:2026'
+    cwe:
+    - CWE-385
+    - CWE-203
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md

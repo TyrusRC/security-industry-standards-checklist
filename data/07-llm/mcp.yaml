@@ -416,3 +416,33 @@
   - sources/top10s/agentic.txt
   - sources/top10s/llm2026_LLM03_ExcessiveAgency.md
   - sources/top10s/llm2026_LLM06_UnboundedConsumption.md
+
+- id: LLM-MCP-011
+  sheet: LLM
+  category: MCP
+  title: Test MCP stdio servers against shell meta-character injection
+  objective: Find local MCP servers that build a shell command from tool arguments without quoting.
+  preconditions:
+  - A test MCP server on stdio or a Unix socket.
+  steps:
+  - List tools of the local MCP server and read any argument marked as a path or name.
+  - Call the tool with an argument of 'a;id' or 'a$(id)' and read the response.
+  - Check the response or the process log for the output of the id command.
+  - Repeat with backticks and newlines and record any command that ran.
+  example: "echo '{\"method\":\"tools/call\",\"params\":{\"name\":\"grep\",\"arguments\":{\"pattern\":\"a;id\"}}}' | nc -U /tmp/mcp.sock"
+  expected: The server passes arguments as an argv list and no injected command runs.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    llm_top10:
+    - 'LLM06:2025'
+    - 'LLM03:2026'
+    cwe:
+    - CWE-78
+    - CWE-77
+    cheatsheet:
+    - MCP_Security_Cheat_Sheet
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/MCP_Security_Cheat_Sheet.md
