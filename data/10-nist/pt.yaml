@@ -1,7 +1,7 @@
 - id: NIST-PT-001
   sheet: NIST
   category: PT
-  title: Check that the system processes only the PII stated in the privacy notice
+  title: Check the system processes only PII named in the privacy notice
   objective: Finds personal data collection that goes beyond what the notice tells the user.
   preconditions:
   - Read access to the privacy notice and the data flow diagram.

@@ -19,7 +19,7 @@
   refs:
     nist_800_53:
     - PL-2
-    - PL-2(3)
+    - PL-2
   sources_read:
   - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
 - id: NIST-PL-002
