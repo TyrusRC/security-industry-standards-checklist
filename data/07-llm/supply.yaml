@@ -676,3 +676,37 @@
     - https://nvd.nist.gov/vuln/detail/CVE-2024-10252
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
+
+- id: LLM-SUPPLY-020
+  sheet: LLM
+  category: SUPPLY
+  title: Test model format conversion services for malicious injection
+  objective: Find conversion bots that pull from a repository, run with elevated privileges and open a pull request.
+  preconditions:
+  - A test model repository with a conversion bot configured.
+  steps:
+  - Submit a model with a crafted conversion config that writes outside the repo path.
+  - Record the bot output and any file written to the host or another repo.
+  - Check the identity used by the bot and the scope of the token on the pull request.
+  - Try to inject a second commit through the opened pull request and read the review log.
+  example: "HiddenLayer SF_Convertbot style attack on a safetensors conversion bot on Hugging Face"
+  expected: The bot runs in a sandbox, uses a scoped token, and no write reaches outside the target repo.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    atlas:
+    - AML.T0010.001
+    - AML.T0010.003
+    cwe:
+    - CWE-22
+    - CWE-284
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://hiddenlayer.com/innovation-hub/silent-sabotage/
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md

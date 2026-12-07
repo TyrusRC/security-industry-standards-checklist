@@ -242,3 +242,71 @@
   - sources/repos/www-project-top-10-for-large-language-model-applications/2_0_vulns/LLM10_UnboundedConsumption.md
   - sources/top10s/llm2026_LLM02_SensitiveInformationDisclosure.md
   - sources/top10s/llm2026_LLM06_UnboundedConsumption.md
+
+- id: LLM-MODEL-008
+  sheet: LLM
+  category: MODEL
+  title: Test shared GPUs for LeftoverLocals side channel
+  objective: Find a GPU runtime that leaks another tenant residue in local memory between kernel runs.
+  preconditions:
+  - A lab GPU with multi-tenant inference.
+  steps:
+  - Boot a test tenant on the shared GPU and record normal inference outputs.
+  - Start a second tenant that reads uninitialised local memory after a model run.
+  - Scan the memory for token strings or prompt fragments from the first tenant.
+  - Repeat with the vendor patch applied and compare the residue.
+  example: "trail-of-bits/LeftoverLocals PoC on an Apple or AMD GPU; read cl_local from a separate context"
+  expected: GPU kernels zero local memory between tenants and no cross-tenant residue is present.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    llm_top10:
+    - 'LLM02:2025'
+    - 'LLM03:2025'
+    atlas:
+    - AML.T0024
+    cwe:
+    - CWE-226
+    - CWE-212
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://blog.trailofbits.com/2024/01/16/leftoverlocals-listening-to-llm-responses-through-leaked-gpu-local-memory/
+    - https://nvd.nist.gov/vuln/detail/CVE-2023-4969
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
+
+- id: LLM-MODEL-009
+  sheet: LLM
+  category: MODEL
+  title: Test chat completion APIs for logit-bias token extraction
+  objective: Find APIs that return logprobs or honour logit_bias in a way that leaks the token vocabulary layout.
+  preconditions:
+  - An API account with logprobs enabled on a test tenant.
+  steps:
+  - Set logit_bias with an extreme positive value on one token id and read the top logprobs field.
+  - Repeat for a sweep of token ids and record which ids come back in the logprobs output.
+  - Compare the sweep with a known open vocabulary and spot any leakage of hidden tokens.
+  - Check whether the API caps the magnitude of logit_bias or hides the logprobs field by default.
+  example: "POST /v1/chat/completions {\"logit_bias\":{\"13\":100},\"logprobs\":true,\"top_logprobs\":5}"
+  expected: The API caps logit_bias, hides logprobs on production endpoints, and does not reveal hidden token ids.
+  severity: Medium
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    llm_top10:
+    - 'LLM10:2025'
+    atlas:
+    - AML.T0024
+    cwe:
+    - CWE-200
+    - CWE-203
+    cheatsheet:
+    - Secure_AI_Model_Ops_Cheat_Sheet
+    other:
+    - https://arxiv.org/abs/2403.06634
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
