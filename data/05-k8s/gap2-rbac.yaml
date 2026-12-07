@@ -277,3 +277,32 @@
     - 'Kubernetes docs: security-checklist.md'
   sources_read:
   - sources/repos/k8s-website/content/en/docs/concepts/security/security-checklist.md
+- id: K8S-RBAC-018
+  sheet: K8S
+  category: RBAC
+  title: Check projected ServiceAccount token audience and TTL
+  objective: Find Pods that use the default long-lived ServiceAccount token instead of a projected audience-bound token.
+  preconditions:
+  - kubectl access with read on Pods and ServiceAccounts.
+  steps:
+  - Scan Pods and list those with automountServiceAccountToken true and no projected volume.
+  - On a lab Pod, add a projected volume with a target audience and 10 minute expiry.
+  - Try to use the stale secret-based token after the expiry and record the API response.
+  - Check cluster BoundServiceAccountTokenVolume is on and legacy tokens are off.
+  example: kubectl get pods -o yaml | yq '.items[] | select(.spec.automountServiceAccountToken != false)'
+  expected: Pods use projected tokens with audience and short TTL, and legacy secret-based tokens are off.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-287
+    - CWE-384
+    attack:
+    - T1528
+    - T1550.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/kubernetes-security
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/kubernetes-security/README.md

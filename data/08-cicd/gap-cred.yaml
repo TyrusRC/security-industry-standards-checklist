@@ -160,3 +160,32 @@
     - GitHub_Actions_Security_Cheat_Sheet
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/Workload_Identity_Federation_Cheat_Sheet.md
+
+- id: CICD-CRED-018
+  sheet: CICD
+  category: CRED
+  title: Check that secrets are hidden from forked pull request workflows
+  objective: Find repositories that expose secrets to workflows triggered by a forked pull_request event.
+  preconditions:
+  - Read access to repository settings and workflows.
+  steps:
+  - List workflows that reference secrets with a secrets.NAME expression.
+  - Check the trigger for each and flag pull_request plus secret use on open repositories.
+  - Confirm the repository setting for secrets to fork workflows is off.
+  - Review environment-protection rules for secret scoping to protected branches.
+  example: grep -rE 'secrets\.' .github/workflows/ ; gh api repos/<o>/<r>/actions/permissions
+  expected: Forks do not get any secret, and sensitive secrets live behind an environment with manual approval.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-522
+    - CWE-200
+    attack:
+    - T1552.004
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd/github-security
+  sources_read:
+  - sources/repos/hacktricks/src/pentesting-ci-cd/github-security/README.md

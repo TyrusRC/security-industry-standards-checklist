@@ -23,3 +23,32 @@
     - CWE-250
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/GitHub_Actions_Security_Cheat_Sheet.md
+
+- id: CICD-PBAC-010
+  sheet: CICD
+  category: PBAC
+  title: Check reusable workflow OIDC scope and audience
+  objective: Find reusable workflows that request an OIDC token with claims that trust any repo in the organization.
+  preconditions:
+  - Access to workflows and cloud trust policies.
+  steps:
+  - List workflows that set permissions id-token write.
+  - Read the audience and sub claims the token issuer binds.
+  - On the cloud side, list trust conditions and flag any wildcard on repo.
+  - Confirm the workflow caller pins a specific branch or environment.
+  example: gh api repos/<o>/<r>/contents/.github/workflows ; aws iam get-role --role-name <r>
+  expected: OIDC trust pins repo, branch and audience, and reusable workflows do not accept any caller.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-284
+    - CWE-285
+    attack:
+    - T1098.001
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd/github-security
+  sources_read:
+  - sources/repos/hacktricks/src/pentesting-ci-cd/github-security/README.md

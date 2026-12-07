@@ -116,3 +116,30 @@
   - sources/repos/regolibrary/controls/C-0249-restrictuntrustedworkloads.json
   - sources/repos/k8s-website/content/en/docs/concepts/security/multi-tenancy.md
   - sources/nsa_k8s/nsa_k8s_hardening.md
+
+- id: K8S-POL-009
+  sheet: K8S
+  category: POL
+  title: Test ValidatingAdmissionPolicy against known bypass patterns
+  objective: Find admission policies that a labelled namespace, system account or dry-run request can slip through.
+  preconditions:
+  - kubectl access and a lab cluster with admission policies.
+  steps:
+  - List ValidatingAdmissionPolicy objects and read the match conditions on each.
+  - Try to create a resource that uses system:masters or a kube-system namespace.
+  - Send a dryRun create and read the admission result.
+  - Check paramKind and paramRef chains for TOCTOU on referenced objects.
+  example: kubectl auth can-i create pods --as=system:masters -n kube-system
+  expected: Admission denies system accounts on protected namespaces, handles dry-run and avoids param TOCTOU.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-284
+    - CWE-863
+    attack:
+    - T1611
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/kubernetes-security
+  sources_read:
+  - sources/repos/hacktricks-cloud/src/pentesting-cloud/kubernetes-security/README.md
