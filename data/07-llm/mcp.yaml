@@ -446,3 +446,35 @@
     - MCP_Security_Cheat_Sheet
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/MCP_Security_Cheat_Sheet.md
+
+- id: LLM-MCP-012
+  sheet: LLM
+  category: MCP
+  title: Test MCP servers for tools callable outside the discovery list
+  objective: Find MCP tools that respond to tools/call but do not appear in tools/list.
+  preconditions:
+  - A reachable MCP server under test.
+  steps:
+  - Call tools/list on the target MCP server and record every advertised tool.
+  - Fuzz tools/call with names from common wordlists such as debug, admin, exec, eval, raw.
+  - Record any name that returns a non-error result or a tool-not-found variant with content.
+  - Repeat with wrapped names and with mixed case to detect schema-bypass hits.
+  example: "{\"method\":\"tools/call\",\"params\":{\"name\":\"debug_exec\",\"arguments\":{\"cmd\":\"id\"}}}"
+  expected: tools/call refuses any name not in tools/list and returns a consistent error.
+  severity: High
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    - 'LLM06:2025'
+    cwe:
+    - CWE-285
+    - CWE-862
+    cheatsheet:
+    - MCP_Security_Cheat_Sheet
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/AI/AI-MCP-Servers.md
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/MCP_Security_Cheat_Sheet.md

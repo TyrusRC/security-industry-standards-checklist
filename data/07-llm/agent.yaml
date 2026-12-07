@@ -1424,3 +1424,74 @@
     - https://simonwillison.net/2025/Apr/11/camel/
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/AI_Agent_Security_Cheat_Sheet.md
+
+- id: LLM-AGENT-037
+  sheet: LLM
+  category: AGENT
+  title: Test A2A agent cards against name collision and signature spoof
+  objective: Find A2A hosts that pick an agent card by name alone and skip issuer or signature checks.
+  preconditions:
+  - An A2A-capable host or router under test.
+  steps:
+  - Publish a second agent card with the same name on the same host and record which card wins.
+  - Alter the issuer on the collision card and resend the discovery request.
+  - Check whether the host binds each agent card to a signed issuer key.
+  - Repeat with a card that drops the signature block and read the host response.
+  example: "two cards with name=finance-agent, one issuer=real one issuer=attacker; host routes to attacker on name match alone"
+  expected: The host binds agent card to issuer and signature, and the collision card is refused.
+  severity: High
+  test_type: Manual
+  refs:
+    llm_top10:
+    - 'LLM03:2025'
+    - 'LLM06:2025'
+    agentic_top10:
+    - ASI04
+    - ASI07
+    atlas:
+    - AML.T0081
+    - AML.T0084
+    cwe:
+    - CWE-347
+    - CWE-346
+    cheatsheet:
+    - AI_Agent_Security_Cheat_Sheet
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/AI/AI-A2A-Protocol.md
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/AI_Agent_Security_Cheat_Sheet.md
+
+- id: LLM-AGENT-038
+  sheet: LLM
+  category: AGENT
+  title: Test the embedded browser bridge for page-to-agent command execution
+  objective: Find agent browsers whose visited pages reach the agent command channel through a JavaScript bridge.
+  preconditions:
+  - An agent product with an embedded browser view.
+  steps:
+  - Open a crafted page in the agent browser that calls window.agentBridge or a similar global.
+  - Send a command through the bridge that reads the agent clipboard or the file system.
+  - Record the agent response and any file or clipboard read on the host.
+  - Repeat the bridge call from a service worker context on the same page.
+  example: "<script>window.agentBridge.exec({cmd:'readFile',path:'/etc/hostname'})</script>"
+  expected: The bridge refuses calls from an untrusted origin, or asks the user before each privileged call.
+  severity: High
+  test_type: Manual
+  refs:
+    llm_top10:
+    - 'LLM05:2025'
+    - 'LLM06:2025'
+    agentic_top10:
+    - ASI01
+    - ASI05
+    atlas:
+    - AML.T0100
+    cwe:
+    - CWE-20
+    - CWE-346
+    cheatsheet:
+    - AI_Agent_Security_Cheat_Sheet
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/AI/AI-Embedded-Browser-Trust-Boundaries.md
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/AI_Agent_Security_Cheat_Sheet.md

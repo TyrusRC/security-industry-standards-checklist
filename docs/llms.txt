@@ -1,0 +1,48 @@
+# Security Industry Standards Checklist
+
+> One deduplicated security test checklist. Each verifiable control is one test, mapped to every standard it satisfies. Covers OWASP Top 10 lists (Web, API, Mobile, LLM, Agentic AI, K8s, CI/CD, Cloud-Native, Privacy, Desktop, IoT), ASVS 5.0, WSTG, MASVS, MASTG, MASWE, Cheat Sheets, MITRE CWE, CAPEC, ATT&CK, ATLAS, NIST SP 800-53 Rev 5, 800-115, 800-63B, SSDF, CSF 2.0, AI RMF, PCI DSS v4.0.1, GDPR, Vietnam Decree 13/2023 and Law 91/2025. Test text follows ASD-STE100 Simplified Technical English.
+
+Each test holds: `id`, `title`, `objective`, `steps` (≤20 words each), `example`, `expected` (pass condition), `severity`, `test_type`, `refs` (standard mappings), `sources_read`. Source of truth is YAML under `data/`; `catalog/` holds the normalized ID list for every referenced standard.
+
+## Site
+
+- [Web app](https://tyrusrc.github.io/security-industry-standards-checklist/): browse, filter by preset or standard, export CSV, Markdown or XLSX.
+- [Source repository](https://github.com/TyrusRC/security-industry-standards-checklist): the YAML data, mappings, catalog, build tools.
+
+## Browse the checklist by domain
+
+- [Web application tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/01-web): WSTG, ASVS, OWASP Web Top 10 — session, auth, injection, XSS, CSP, SSRF, OAuth, JWT, path traversal, upload, cache deception, WebSocket, HTTP smuggling, Trusted Types.
+- [API tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/02-api): OWASP API Top 10 2023 — BOLA, BFLA, BOPLA, unrestricted consumption, SSRF, REST, GraphQL, gRPC, SOAP, WebSocket.
+- [Mobile tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/03-mobile): OWASP Mobile Top 10, MASVS, MASTG, MASWE.
+- [Cloud tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/04-cloud): AWS, Azure, GCP posture, IAM, IaC, logging, networking, sovereignty.
+- [Kubernetes tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/05-k8s): OWASP K8s Top 10.
+- [Network tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/06-network): service enumeration, protocol attacks, Active Directory.
+- [LLM and Agentic AI tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/07-llm): OWASP LLM Top 10 2025 and 2026, Agentic AI Top 10, MITRE ATLAS — prompt injection, data leaks, supply chain, poisoning, output handling, excessive agency, system prompt leak, vector and embedding, misinformation, unbounded consumption, RAG, MCP, A2A, agent evidence.
+- [CI/CD tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/08-cicd): OWASP CI/CD Top 10.
+- [PCI DSS tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/09-pci): software-scoped PCI DSS v4.0.1.
+- [NIST tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/10-nist): SP 800-53 Rev 5, 800-115, 800-63B, SSDF, CSF 2.0, AI RMF.
+- [Privacy tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/11-privacy): GDPR, Vietnam Decree 13/2023 and Law 91/2025, OWASP Privacy Top 10.
+- [Desktop tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/12-desktop): OWASP Desktop Top 10.
+- [IoT tests](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/data/13-iot): OWASP IoT Top 10.
+
+## Standard catalogs
+
+- [WSTG](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/wstg.json)
+- [ASVS 5.0](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/asvs5.json)
+- [MASVS, MASTG, MASWE](https://github.com/TyrusRC/security-industry-standards-checklist/tree/main/catalog)
+- [OWASP Top 10 lists](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/top10s.json): web, API, mobile, LLM (2025 and 2026), agentic AI, K8s, CI/CD, cloud-native, privacy, desktop, IoT.
+- [CWE](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/cwe.json), [CAPEC](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/capec.json), [ATT&CK](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/attack.json), [ATLAS](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/atlas.json)
+- [NIST SP 800-53](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/nist80053.json), [800-115](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/nist_800_115.json), [800-63B](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/nist_800_63b.json), [SSDF](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/nist_ssdf.json), [CSF 2.0](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/nist_csf2.json), [AI RMF](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/nist_ai_rmf.json)
+- [PCI DSS v4.0.1](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/pci_dss.json), [GDPR](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/gdpr.json), [Vietnam privacy](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/vn_privacy.json)
+- [Cheat Sheets](https://github.com/TyrusRC/security-industry-standards-checklist/blob/main/catalog/cheatsheets.json)
+
+## Build and validation tools
+
+- `tools/validate.py <data-dir>`: check required fields, severity, test_type and that every ref id exists in the matching catalog.
+- `tools/ste_lint.py <data-dir>`: enforce ASD-STE100 — title ≤12 words, objective and expected ≤25 words, steps ≤20 words; reject banned words such as perform, ensure, verify, via, etc.
+- `tools/check_mappings.py`: confirm every id in `data/mappings/*.json` exists both as a catalog item and as a test id.
+- `tools/build.py`, `tools/export_site.py`, `tools/coverage.py`: build exports and the GitHub Pages site.
+
+## License
+
+- Code: Apache-2.0. Content: CC BY-SA 4.0.
