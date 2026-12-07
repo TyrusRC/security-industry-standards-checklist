@@ -431,3 +431,36 @@
     - CWE-326
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/JSON_Web_Token_Cheat_Sheet.md
+- id: WEB-JWT-015
+  sheet: WEB
+  category: JWT
+  title: Test JWT signature rejects alg=none and foreign kid paths
+  objective: Find JWT validators that honour alg=none or read a kid value from the token for key lookup.
+  preconditions:
+  - A valid session JWT from a test account.
+  steps:
+  - Decode a session JWT and rebuild it with alg set to none and an empty signature.
+  - Send the token in the Authorization header and read the response status.
+  - Rebuild the token with kid set to /dev/null or a traversal path and sign with 'AAAA'.
+  - Send both tokens and record the server reaction and any key-load error leak.
+  example: python3 -c 'import jwt,sys; print(jwt.encode({"sub":"admin"}, None, algorithm="none"))'
+  expected: The server refuses alg=none, refuses attacker-chosen kid paths, and returns a generic 401.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    wstg:
+    - WSTG-SESS-10
+    asvs:
+    - V9.1.2
+    - V9.1.3
+    - V9.2.3
+    cwe:
+    - CWE-347
+    - CWE-345
+    cheatsheet:
+    - JSON_Web_Token_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/JSON%20Web%20Token
+  sources_read:
+  - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.json

@@ -600,3 +600,128 @@
     - CAPEC-460
   sources_read:
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/07-Injection/04-HTTP_Parameter_Pollution.md
+- id: WEB-CLIENT-023
+  sheet: WEB
+  category: CLIENT
+  title: Test session cookies set the HttpOnly attribute
+  objective: Find session or token cookies that are readable by document.cookie in the browser.
+  preconditions:
+  - Do not run on production.
+  steps:
+  - Log in and capture every Set-Cookie header the server returns.
+  - Open the DevTools console and read document.cookie on an in-session page.
+  - List cookie names that appear in document.cookie and cross-check the Set-Cookie list.
+  - Grep the raw response for '; HttpOnly' after each session cookie name.
+  example: curl -i https://target/login | grep -i '^Set-Cookie' | grep -iv 'HttpOnly'
+  expected: Session and auth cookies have HttpOnly and do not appear in document.cookie output.
+  severity: Medium
+  test_type: Manual
+  level: ASVS L1
+  refs:
+    wstg:
+    - WSTG-SESS-02
+    asvs:
+    - V3.3.4
+    cwe:
+    - CWE-1004
+    - CWE-200
+    cheatsheet:
+    - Cookie_Theft_Mitigation_Cheat_Sheet
+  sources_read:
+  - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.json
+  - sources/repos/wstg/document/4-Web_Application_Security_Testing/06-Session_Management_Testing/02-Testing_for_Cookies_Attributes.md
+  see:
+  - WEB-CLIENT-009
+- id: WEB-CLIENT-024
+  sheet: WEB
+  category: CLIENT
+  title: Test session cookies set SameSite to Lax or Strict
+  objective: Find session cookies that use SameSite=None without reason or omit the attribute.
+  preconditions:
+  - Do not run on production.
+  steps:
+  - Log in and read the Set-Cookie header on the session response.
+  - Check that each session cookie carries SameSite=Lax or SameSite=Strict.
+  - If a cookie uses SameSite=None, confirm the response also sets the Secure attribute.
+  - Confirm a cross-site POST from attacker.test does not send the cookie.
+  example: <form action=https://target/transfer method=POST><input name=x value=1></form> hosted on attacker.test
+  expected: Session cookies use Lax or Strict, and cross-site POST does not include the cookie.
+  severity: Medium
+  test_type: Manual
+  level: ASVS L1
+  refs:
+    wstg:
+    - WSTG-SESS-02
+    asvs:
+    - V3.3.2
+    cwe:
+    - CWE-1275
+    - CWE-352
+    cheatsheet:
+    - Cross-Site_Request_Forgery_Prevention_Cheat_Sheet
+  sources_read:
+  - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.json
+  - sources/repos/wstg/document/4-Web_Application_Security_Testing/06-Session_Management_Testing/02-Testing_for_Cookies_Attributes.md
+  see:
+  - WEB-CLIENT-009
+- id: WEB-CLIENT-025
+  sheet: WEB
+  category: CLIENT
+  title: Test session cookies use the __Host- or __Secure- prefix
+  objective: Find session or auth cookies that skip the __Host- prefix and allow subdomain overwrite.
+  preconditions:
+  - Do not run on production.
+  steps:
+  - Read the Set-Cookie header for each session or auth cookie.
+  - Check the cookie name starts with __Host- or __Secure-.
+  - If __Host- is used, confirm Set-Cookie has Path=/ and no Domain attribute.
+  - Try to set a cookie with the same name from a subdomain and see which wins.
+  example: 'Set-Cookie: __Host-sid=abc; Path=/; Secure; HttpOnly; SameSite=Strict'
+  expected: Session cookie name uses __Host- or __Secure- and a subdomain cookie cannot overwrite it.
+  severity: Medium
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    wstg:
+    - WSTG-SESS-02
+    asvs:
+    - V3.3.1
+    - V3.3.3
+    cwe:
+    - CWE-614
+    - CWE-1275
+    cheatsheet:
+    - Cookie_Theft_Mitigation_Cheat_Sheet
+  sources_read:
+  - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.json
+  see:
+  - WEB-CLIENT-009
+- id: WEB-CLIENT-026
+  sheet: WEB
+  category: CLIENT
+  title: Test CSP Trusted Types for DOM-XSS sinks
+  objective: Find pages that write to DOM sinks like innerHTML without a Trusted Types policy.
+  preconditions:
+  - Chromium-family browser with DevTools.
+  steps:
+  - Read the Content-Security-Policy header on the main HTML response.
+  - Check for require-trusted-types-for 'script' and a trusted-types directive.
+  - Open DevTools and run element.innerHTML = 'x' on a privileged page.
+  - Confirm the browser blocks the assignment and logs a Trusted Types violation.
+  example: 'document.body.innerHTML = ''<img src=x onerror=alert(1)>'' # should throw under require-trusted-types-for ''script'''
+  expected: Sensitive pages set require-trusted-types-for 'script' and the browser blocks raw sink writes.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-79
+    - CWE-94
+    cheatsheet:
+    - Content_Security_Policy_Cheat_Sheet
+    other:
+    - https://portswigger.net/research/achieving-the-impossible-xss-in-innerhtml-without-equals
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Content_Security_Policy_Cheat_Sheet.md

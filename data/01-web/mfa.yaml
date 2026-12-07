@@ -539,3 +539,32 @@
   sources_read:
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/04-Authentication/11-Multi-Factor_Authentication.md
   - sources/repos/CheatSheetSeries/cheatsheets/Multifactor_Authentication_Cheat_Sheet.md
+- id: WEB-MFA-019
+  sheet: WEB
+  category: MFA
+  title: Test MFA push notifications rate-limit repeated requests
+  objective: Find flows that send unlimited push prompts to a user after a valid first factor.
+  preconditions:
+  - A test account with push MFA enrolled.
+  steps:
+  - Log in with a valid first factor on a test account and intercept the push trigger.
+  - Replay the push-trigger request ten times within one minute.
+  - Read each response for a rate-limit status such as 429 or an explicit cooldown field.
+  - Check the account audit log for a lockout event after the burst.
+  example: for i in $(seq 1 10); do curl -i -b sess.jar -X POST https://target/mfa/push-request; sleep 1; done
+  expected: The server returns 429 after a small number of push triggers and records a security event.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    wstg:
+    - WSTG-ATHN-11
+    asvs:
+    - V6.6.4
+    cwe:
+    - CWE-770
+    - CWE-308
+    cheatsheet:
+    - Multifactor_Authentication_Cheat_Sheet
+  sources_read:
+  - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.json

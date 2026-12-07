@@ -368,3 +368,32 @@
   sources_read:
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/10-Business_Logic/08-Upload_of_Unexpected_File_Types.md
   - sources/repos/CheatSheetSeries/cheatsheets/File_Upload_Cheat_Sheet.md
+- id: WEB-FILE-014
+  sheet: WEB
+  category: FILE
+  title: Test path traversal with Unicode normalization and overlong UTF-8
+  objective: Find file handlers that reject ../ on the surface but normalise or decode input to ../ later.
+  preconditions:
+  - A download or avatar endpoint that reads a filename parameter.
+  steps:
+  - Baseline the response for a clean filename such as a.png.
+  - Send the filename as %c0%ae%c0%ae/etc/passwd and read the status and body.
+  - Send a Unicode form that uses U+2215 as a slash in place of /etc/passwd and read the body.
+  - Send a double-encoded form such as %252e%252e%252f/etc/passwd and read the body.
+  example: curl --path-as-is 'https://target/file?name=%c0%ae%c0%ae/etc/passwd'
+  expected: The server rejects the three encoded forms with 400 or 404 and returns no filesystem content.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    wstg:
+    - WSTG-ATHZ-01
+    cwe:
+    - CWE-22
+    - CWE-176
+    cheatsheet:
+    - Input_Validation_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Directory%20Traversal
+  sources_read:
+  - sources/repos/PayloadsAllTheThings/Directory%20Traversal/README.md

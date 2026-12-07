@@ -203,3 +203,34 @@
   - WEB-AUTHZ-018
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/REST_Security_Cheat_Sheet.md
+- id: API-REST-008
+  sheet: API
+  category: REST
+  title: Test method override headers do not bypass authorization
+  objective: Find endpoints that honour X-HTTP-Method-Override and promote a GET to a PUT or DELETE.
+  preconditions:
+  - A session that is allowed to read but not write a resource.
+  steps:
+  - Send a GET to /api/items/1 and read the body.
+  - Send a GET with header X-HTTP-Method-Override DELETE and read the response status.
+  - Repeat with _method=DELETE as a query parameter and as a form field.
+  - Check whether the resource was deleted on the server side.
+  example: 'curl -i -b sess.jar -H ''X-HTTP-Method-Override: DELETE'' https://target/api/items/1'
+  expected: The server ignores method override headers on sensitive routes, or re-runs the authorization check on the real method.
+  severity: High
+  test_type: Manual
+  refs:
+    wstg:
+    - WSTG-INJT-03
+    - WSTG-CONF-06
+    api_top10:
+    - API5:2023
+    cwe:
+    - CWE-287
+    - CWE-352
+    cheatsheet:
+    - REST_Security_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Methodology%20and%20Resources
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/REST_Security_Cheat_Sheet.md

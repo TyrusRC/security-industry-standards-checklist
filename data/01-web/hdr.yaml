@@ -102,3 +102,30 @@
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/14-Other_HTTP_Security_Header_Misconfigurations.md
   - sources/repos/Top10/2025/docs/en/A02_2025-Security_Misconfiguration.md
   - sources/repos/CheatSheetSeries/cheatsheets/HTTP_Headers_Cheat_Sheet.md
+- id: WEB-HDR-004
+  sheet: WEB
+  category: HDR
+  title: Test Fetch Metadata Sec-Fetch-Site on sensitive routes
+  objective: Find endpoints that return private data on cross-site requests when Sec-Fetch-Site is cross-site.
+  preconditions:
+  - An authenticated session cookie file.
+  steps:
+  - Send a logged-in GET to /api/account with Sec-Fetch-Site same-origin and record the body.
+  - Replay the same request with Sec-Fetch-Site cross-site and Sec-Fetch-Dest image.
+  - Check the server returns 403 or an empty body for the cross-site request.
+  - Repeat for /api/transactions and other sensitive JSON endpoints.
+  example: 'curl -i -b sess.jar -H ''Sec-Fetch-Site: cross-site'' -H ''Sec-Fetch-Mode: no-cors'' -H ''Sec-Fetch-Dest: image'' https://target/api/account'
+  expected: Sensitive endpoints reject requests where Sec-Fetch-Site is cross-site and Sec-Fetch-Dest is not empty.
+  severity: Medium
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    asvs:
+    - V3.5.8
+    cwe:
+    - CWE-352
+    - CWE-346
+    cheatsheet:
+    - HTTP_Headers_Cheat_Sheet
+  sources_read:
+  - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.json

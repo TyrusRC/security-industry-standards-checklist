@@ -923,3 +923,62 @@
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/05-Authorization/05.1-OAuth_Authorization_Server_Weaknesses.md
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/05-Authorization/05.2-OAuth_Client_Weaknesses.md
   - sources/repos/CheatSheetSeries/cheatsheets/OAuth2_Cheat_Sheet.md
+- id: WEB-OAUTH-033
+  sheet: WEB
+  category: OAUTH
+  title: Test the OAuth authorization endpoint requires PKCE S256
+  objective: Find authorization servers that accept missing or plain code_challenge on public clients.
+  preconditions:
+  - A test public OAuth client.
+  steps:
+  - Start the code flow on a public client and drop the code_challenge parameter.
+  - Check the server returns an error such as invalid_request before any login prompt.
+  - Repeat with code_challenge set and code_challenge_method=plain and read the response.
+  - Exchange the code at /token without a code_verifier and read the error body.
+  example: curl 'https://as.example/authorize?response_type=code&client_id=app&code_challenge_method=plain&code_challenge=abc&redirect_uri=https://cb.example/'
+  expected: The server refuses missing code_challenge, refuses plain, and refuses token exchange without code_verifier.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    wstg:
+    - WSTG-ATHZ-05
+    asvs:
+    - V10.2.1
+    - V10.4.6
+    cwe:
+    - CWE-287
+    - CWE-345
+    cheatsheet:
+    - OAuth2_Cheat_Sheet
+  sources_read:
+  - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.json
+- id: WEB-OAUTH-034
+  sheet: WEB
+  category: OAUTH
+  title: Test the OAuth device authorization grant against phishing
+  objective: Find device grant flows that accept any user_code without device binding or user warning.
+  preconditions:
+  - A tenant that exposes /oauth/device_authorization.
+  steps:
+  - Request a device_code on attacker infrastructure and record the user_code.
+  - Send the user_code to a test victim and have the victim approve it on the real portal.
+  - Poll /token with the attacker device_code and read the returned access_token.
+  - Check the consent screen names the real application and warns about untrusted devices.
+  example: curl -X POST https://as.example/oauth/device_authorization -d 'client_id=app&scope=mail.read'
+  expected: The consent screen names the client and the device, warns the user, and short-lived user_code plus rate limit keep approvals safe.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    wstg:
+    - WSTG-ATHZ-05
+    cwe:
+    - CWE-287
+    - CWE-346
+    cheatsheet:
+    - OAuth2_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/OAuth%20Misconfiguration
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/OAuth2_Cheat_Sheet.md

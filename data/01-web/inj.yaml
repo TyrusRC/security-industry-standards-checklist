@@ -779,3 +779,30 @@
   - sources/repos/Top10/2025/docs/en/A05_2025-Injection.md
   see:
   - WEB-DESER-001
+- id: WEB-INJ-026
+  sheet: WEB
+  category: INJ
+  title: Test for SSTI in Node template engines
+  objective: Find Pug, Nunjucks, Handlebars or EJS templates that concatenate user input into a template string.
+  preconditions:
+  - Node.js backend that renders a template with user input.
+  steps:
+  - Submit a probe such as {{7*7}} or
+  - Read the response and look for the string 49 where the input was echoed.
+  - For Pug, submit "#{process.mainModule.require('child_process').execSync('id')}" in a non-production lab.
+  - For Nunjucks, submit "{{range.constructor('return process')().mainModule.require('fs').readdirSync('.')}}".
+  example: POST /render  body='title={{7*7}}'  and look for 49 in the response
+  expected: User input renders as a string, not as a template expression, and probes return the raw text.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-94
+    - CWE-1336
+    cheatsheet:
+    - Injection_Prevention_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Server%20Side%20Template%20Injection
+  sources_read:
+  - sources/repos/PayloadsAllTheThings/Server%20Side%20Template%20Injection/README.md

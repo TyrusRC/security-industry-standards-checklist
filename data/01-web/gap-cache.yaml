@@ -71,3 +71,29 @@
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/13-Path_Confusion.md
   see:
   - WEB-CONF-013
+- id: WEB-CACHE-003
+  sheet: WEB
+  category: CACHE
+  title: Test for web cache deception on authenticated routes
+  objective: Find paths that append a static-looking suffix and still return private data from cache.
+  preconditions:
+  - A CDN or shared cache in front of the application.
+  steps:
+  - Log in on account A and open /account.
+  - Fetch /account/nonexistent.css on account A and read the body.
+  - Log out and fetch /account/nonexistent.css with no cookie and read the body.
+  - Compare the two bodies and record any private data in the second response.
+  example: curl -b sess_a.jar https://target/account/x.css ; curl https://target/account/x.css
+  expected: The cache does not serve account A private data to an unauthenticated request on a static-looking path.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-524
+    - CWE-525
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Web%20Cache%20Deception
+    - https://portswigger.net/web-security/web-cache-deception
+  sources_read:
+  - sources/repos/PayloadsAllTheThings/Web%20Cache%20Deception/README.md

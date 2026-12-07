@@ -449,3 +449,32 @@
   sources_read:
   - sources/asvs5/OWASP_Application_Security_Verification_Standard_5.0.0_en.flat.json
   - sources/repos/CheatSheetSeries/cheatsheets/DOM_Clobbering_Prevention_Cheat_Sheet.md
+- id: WEB-XSS-016
+  sheet: WEB
+  category: XSS
+  title: Test DOM clobbering bypass of HTML sanitizers
+  objective: Find sinks that read window.NAME or document.getElementById(key) after a sanitizer that keeps id and name.
+  preconditions:
+  - Lab or test environment with a sanitizer such as DOMPurify.
+  steps:
+  - Read the code for globals that are read before assignment such as window.config.
+  - Submit HTML that contains <a id=config><a id=config name=src href='payload'> through the sanitized field.
+  - Reload the page and read the clobbered value from the DevTools console.
+  - If a sanitizer runs, test the latest DOMPurify bypass for form or image with name attributes.
+  example: 'input: <form id=config><output id=config name=src>jav&Tab;ascript:alert(1)</output></form>'
+  expected: The sanitizer strips id and name on elements that can clobber globals, or the sink does not read named-element globals.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-79
+    - CWE-1321
+    cheatsheet:
+    - Content_Security_Policy_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/DOM%20Clobbering
+  sources_read:
+  - sources/repos/PayloadsAllTheThings/DOM%20Clobbering/README.md

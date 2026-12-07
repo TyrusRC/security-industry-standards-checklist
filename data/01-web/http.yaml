@@ -257,3 +257,32 @@
   - sources/repos/CheatSheetSeries/cheatsheets/WebSocket_Security_Cheat_Sheet.md
   see:
   - WEB-CLIENT-004
+- id: WEB-HTTP-010
+  sheet: WEB
+  category: HTTP
+  title: Test HTTP/2 downgrade request smuggling on the edge
+  objective: Find a front-end that forwards HTTP/2 to an HTTP/1.1 backend and desyncs on Content-Length.
+  preconditions:
+  - Lab or explicit written approval from the owner.
+  steps:
+  - Send an HTTP/2 request with an explicit Content-Length that disagrees with the body length.
+  - Add a second smuggled request in the body after the declared Content-Length byte count.
+  - Send a follow-up benign GET on the same HTTP/2 connection and read the reply.
+  - A reply that belongs to the smuggled request proves the backend desyncs.
+  example: 'python3 h2cSmuggler.py -x https://target -u https://target/admin  # or Burp HTTP Request Smuggler extension'
+  expected: The follow-up GET returns its own body and not the response of a smuggled admin request.
+  severity: High
+  test_type: Manual
+  level: ASVS L2
+  refs:
+    wstg:
+    - WSTG-INJT-16
+    asvs:
+    - V4.2.3
+    - V4.2.4
+    cwe:
+    - CWE-444
+    other:
+    - https://portswigger.net/research/http2
+  sources_read:
+  - sources/repos/wstg/document/4-Web_Application_Security_Testing/07-Input_Validation_Testing/16-Testing_for_HTTP_Request_Smuggling.md

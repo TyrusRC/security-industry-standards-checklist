@@ -249,3 +249,37 @@
   - WEB-DATA-001
   sources_read:
   - sources/repos/API-Security/editions/2023/en/0xa9-improper-inventory-management.md
+- id: API-INV-010
+  sheet: API
+  category: INV
+  title: Test GraphQL introspection and suggestion mode in production
+  objective: Find production GraphQL endpoints that expose __schema or respond with Did-you-mean suggestions.
+  preconditions:
+  - The production hostname of the GraphQL endpoint.
+  steps:
+  - Send a POST with query __schema{types{name}} and read the response status.
+  - Send a POST with a mistyped field such as viewerx and read the error body.
+  - Record any Did-you-mean field suggestion in the response.
+  - If introspection is blocked, run clairvoyance with the error-suggestions mode.
+  example: 'curl -X POST https://target/graphql -H ''Content-Type: application/json'' -d ''{"query":"{__schema{types{name}}}"}'''
+  expected: Production endpoint returns 403 or an empty schema for introspection and does not emit field suggestions.
+  severity: Medium
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    wstg:
+    - WSTG-APIT-99
+    api_top10:
+    - API9:2023
+    asvs:
+    - V4.3.2
+    cwe:
+    - CWE-200
+    - CWE-497
+    cheatsheet:
+    - GraphQL_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/GraphQL%20Injection
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/GraphQL_Cheat_Sheet.md

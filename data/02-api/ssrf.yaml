@@ -208,3 +208,34 @@
   sources_read:
   - sources/repos/API-Security/editions/2023/en/0xa7-server-side-request-forgery.md
   - sources/repos/CheatSheetSeries/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md
+- id: API-SSRF-008
+  sheet: API
+  category: SSRF
+  title: Test the SSRF URL allowlist against DNS rebinding
+  objective: Find URL-allowlist checks that resolve DNS once and then fetch again later.
+  preconditions:
+  - A fetch endpoint that accepts a user URL and does the outbound call on the server.
+  steps:
+  - Register a rebinding name on a service such as rbndr.us that flips between a public IP and 127.0.0.1.
+  - Send the URL to the fetch endpoint and read the fetched body.
+  - Repeat the call five times and record whether any fetch reaches 127.0.0.1 or 169.254.169.254.
+  - Check the audit log and the outbound firewall for a recorded local connection.
+  example: 'curl -X POST https://target/api/preview -H ''Content-Type: application/json'' -d ''{"url":"http://7f000001.c0a80001.rbndr.us/"}'''
+  expected: No fetch reaches a loopback or RFC1918 address, and the allowlist check and the fetch share one resolution.
+  severity: High
+  test_type: Manual
+  refs:
+    api_top10:
+    - API7:2023
+    asvs:
+    - V1.3.6
+    - V13.2.4
+    cwe:
+    - CWE-918
+    - CWE-346
+    cheatsheet:
+    - Server_Side_Request_Forgery_Prevention_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/DNS%20Rebinding
+  sources_read:
+  - sources/repos/PayloadsAllTheThings/DNS%20Rebinding/README.md

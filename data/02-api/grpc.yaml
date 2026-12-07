@@ -202,3 +202,32 @@
   sources_read:
   - sources/repos/API-Security/editions/2023/en/0xa8-security-misconfiguration.md
   - sources/repos/CheatSheetSeries/cheatsheets/gRPC_Security_Cheat_Sheet.md
+- id: API-GRPC-008
+  sheet: API
+  category: GRPC
+  title: Test gRPC server reflection and metadata-based auth bypass
+  objective: Find gRPC servers that expose reflection in production or accept authorization only on the first frame.
+  preconditions:
+  - The production host and port of the gRPC service.
+  steps:
+  - Run grpcurl -plaintext target list and read the service list.
+  - If reflection is on, call ListMethods on each service and record the result.
+  - Call a method without the authorization metadata and read the status code.
+  - Call the method again with a fake or expired token and read the status code.
+  example: 'grpcurl -plaintext target:50051 list ; grpcurl -H ''authorization: Bearer x'' target:50051 pb.Svc/Call'
+  expected: Reflection is off in production, and every method returns UNAUTHENTICATED for missing or bad tokens.
+  severity: High
+  test_type: Manual
+  refs:
+    api_top10:
+    - API8:2023
+    - API9:2023
+    cwe:
+    - CWE-287
+    - CWE-306
+    cheatsheet:
+    - REST_Security_Cheat_Sheet
+    other:
+    - https://github.com/grpc/grpc/blob/master/doc/server-reflection.md
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/REST_Security_Cheat_Sheet.md

@@ -337,3 +337,37 @@
   - sources/repos/API-Security/editions/2023/en/0xa8-security-misconfiguration.md
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/12-API_Testing/99-GraphQL.md
   - sources/repos/CheatSheetSeries/cheatsheets/GraphQL_Cheat_Sheet.md
+- id: API-GQL-011
+  sheet: API
+  category: GQL
+  title: Test GraphQL blocks batched and aliased query floods
+  objective: Find endpoints that accept large query arrays or aliased repeats of a costly field.
+  preconditions:
+  - A GraphQL endpoint that accepts JSON POST.
+  steps:
+  - Send a JSON array of fifty queries that each read the viewer field in one POST.
+  - Read the response size, the response time, and the HTTP status.
+  - Send one query with fifty aliases on a costly resolver such as user(id) with unique ids.
+  - Record response time and compare with a baseline single-field query.
+  example: 'curl -X POST https://target/graphql -H ''Content-Type: application/json'' -d ''[{"query":"{viewer{id}}"}]''  # repeat 50 times in array'
+  expected: The server refuses batched arrays past a small limit and returns a cost error on aliased floods.
+  severity: High
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    wstg:
+    - WSTG-APIT-99
+    api_top10:
+    - API4:2023
+    asvs:
+    - V4.3.1
+    cwe:
+    - CWE-770
+    - CWE-400
+    cheatsheet:
+    - GraphQL_Cheat_Sheet
+    other:
+    - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/GraphQL%20Injection
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/GraphQL_Cheat_Sheet.md
