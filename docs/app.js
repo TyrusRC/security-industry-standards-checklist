@@ -30,7 +30,8 @@ function build(){
   PRESETS.forEach(function(p,i){var b=el("button","preset",p.n);b.type="button";if(p.disabled){b.disabled=true;b.title=p.title}else{b.setAttribute("aria-pressed","false");b.addEventListener("click",function(){applyPreset(i)})}$("presets").appendChild(b);p._b=b;if(p.disabled&&p.title)$("presets").appendChild(el("p","planned-note",p.title))});
   $("dAll").onclick=function(){setDomains(Object.keys(domainBoxes))};
   $("dNone").onclick=function(){setDomains([])};
-  $("sClear").onclick=function(){setStd([])};
+  $("sAll").onclick=function(){setStd(Object.keys(stdBoxes))};
+  $("sNone").onclick=function(){setStd([])};
   $("q").addEventListener("input",render);
   $("dlXlsx").onclick=function(){dl("xlsx")};$("dlCsv").onclick=function(){dl("csv")};$("dlMd").onclick=function(){dl("md")};
   render();
