@@ -245,3 +245,31 @@
     - 'Microsoft ESC id: AD CS auditing'
   sources_read:
   - sources/extra/gap3-B/secure-delegate-audit-certification-authority.md
+
+- id: NET-ADCS-010
+  sheet: NET
+  category: ADCS
+  title: Test AD CS for PKINIT UnPAC-the-Hash and ESC9/ESC10 relay
+  objective: Find PKINIT-enabled templates that let an attacker swap UPN or SID and read the NTLM hash from the ticket PAC.
+  preconditions:
+  - A lab AD CS with at least one PKINIT template enabled.
+  steps:
+  - Run certipy find and flag templates with StrongCertificateBindingEnforcement off or SAN-supplied.
+  - Enroll a certificate for a test user through an ESC9 or ESC10 path.
+  - Request a TGT with the certificate and run UnPAC on the PAC to extract the NTLM hash.
+  - Check the CA registry for StrongCertificateBindingEnforcement set to 2.
+  example: "certipy find -u user -p pass -dc-ip <DC> -vulnerable ; certipy auth -pfx out.pfx -domain lab.local"
+  expected: CA sets StrongCertificateBindingEnforcement to 2 and PKINIT tickets do not disclose the NTLM hash.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-295
+    - CWE-287
+    attack:
+    - T1550.002
+    - T1649
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/windows-hardening/active-directory-methodology/ad-certificates.md
+  sources_read:
+  - sources/repos/hacktricks/src/windows-hardening/active-directory-methodology/ad-certificates.md

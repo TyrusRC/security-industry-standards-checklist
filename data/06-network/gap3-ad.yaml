@@ -391,3 +391,148 @@
   sources_read:
   - sources/extra/gap3-B/how-to-configure-protected-accounts.md
   - sources/extra/gap3-B/mdi-accounts-posture.md
+
+- id: NET-AD-013
+  sheet: NET
+  category: AD
+  title: Find OUs where BadSuccessor dMSA abuse is possible
+  objective: Find Organizational Units where a low-privilege principal can create a dMSA with migration-link attributes.
+  preconditions:
+  - A Windows Server 2025 domain or a lab replica.
+  steps:
+  - Run Get-BadSuccessorOUPermissions on each OU and list the principals with Create Child rights.
+  - Record OUs that grant Create msDS-DelegatedManagedServiceAccount or Create All Objects to non-admins.
+  - Create a test dMSA in a lab OU and set msDS-ManagedAccountPrecededByLink and msDS-DelegatedMSAState to completed.
+  - Request a Kerberos ticket as the dMSA and read the inherited token privileges.
+  example: "New-ADServiceAccount -Name t1 -DNSHostName t1.lab -Type DelegatedMSA; Set-ADServiceAccount -Replace @{'msDS-ManagedAccountPrecededByLink'='<DA DN>'; 'msDS-DelegatedMSAState'=2}; Rubeus asktgs /user:t1"
+  expected: No non-admin principal can create a dMSA with migration-link attributes outside a controlled migration OU.
+  severity: Critical
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-269
+    - CWE-732
+    attack:
+    - T1484.001
+    - T1078.002
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/windows-hardening/active-directory-methodology/badsuccessor-dmsa-migration-abuse.md
+    - https://nvd.nist.gov/vuln/detail/CVE-2025-53779
+  sources_read:
+  - sources/repos/hacktricks/src/windows-hardening/active-directory-methodology/badsuccessor-dmsa-migration-abuse.md
+
+- id: NET-AD-014
+  sheet: NET
+  category: AD
+  title: Test for Golden dMSA and gMSA ticket forgery
+  objective: Find domains where a principal with KDS root key access can forge dMSA or gMSA passwords.
+  preconditions:
+  - A lab domain with KDS root keys provisioned.
+  steps:
+  - List KDS root keys with Get-KdsRootKey and record the principals that can read them.
+  - Export a KDS root key with GoldenDMSA or GoldengMSA in the lab.
+  - Compute the managed password for a target dMSA or gMSA with the exported key.
+  - Authenticate as the dMSA or gMSA with the computed password and record the access.
+  example: "GoldengMSA.exe -s lab.local -k <KDS-key-GUID> -t <gmsa-sam>"
+  expected: Access to KDS root keys is restricted to a small admin tier and every read is audited.
+  severity: Critical
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-321
+    - CWE-284
+    attack:
+    - T1558
+    - T1552.004
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/windows-hardening/active-directory-methodology/golden-dmsa-gmsa.md
+  sources_read:
+  - sources/repos/hacktricks/src/windows-hardening/active-directory-methodology/golden-dmsa-gmsa.md
+
+- id: NET-AD-015
+  sheet: NET
+  category: AD
+  title: Test for Shadow Credentials write on user and computer objects
+  objective: Find principals that can write msDS-KeyCredentialLink on a target object and sign in as that target.
+  preconditions:
+  - A lab DC that supports PKINIT and Key Trust.
+  steps:
+  - List principals with GenericWrite or WriteProperty on msDS-KeyCredentialLink across the domain.
+  - On a lab target, write a certificate-based credential with Whisker or pyWhisker.
+  - Run Rubeus asktgt with the new certificate and record the TGT and the NTLM hash.
+  - Scan the DC audit log for event 4662 on msDS-KeyCredentialLink.
+  example: "Whisker.exe add /target:lab-user; Rubeus.exe asktgt /user:lab-user /certificate:<pfx> /password:<pwd> /getcredentials /show"
+  expected: Only privileged tier accounts can write msDS-KeyCredentialLink, and every write is audited.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-269
+    - CWE-284
+    attack:
+    - T1550.002
+    - T1098
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/windows-hardening/active-directory-methodology/acl-persistence-abuse/README.md
+  sources_read:
+  - sources/repos/hacktricks/src/windows-hardening/active-directory-methodology/acl-persistence-abuse/README.md
+
+- id: NET-AD-016
+  sheet: NET
+  category: AD
+  title: Test for TimeRoasting against domain controllers
+  objective: Find DCs that reply to NTP mode 7 authenticated requests and leak RID 500 password hashes.
+  preconditions:
+  - Network reach to the DC on UDP 123.
+  steps:
+  - Send an NTP mode 7 request to the DC with a crafted key identifier for RID 500.
+  - Read the response for an authenticated field that lets offline RC4-HMAC cracking.
+  - Crack the hash with hashcat mode 31300 and compare with a known test password.
+  - Check the firewall to see if UDP 123 is reachable from untrusted segments.
+  example: "python3 timeroast.py <DC-IP> -o hashes.txt ; hashcat -m 31300 hashes.txt rockyou.txt"
+  expected: DCs reject NTP mode 7 or do not reply with an authenticated hash field.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-327
+    - CWE-200
+    attack:
+    - T1558
+    - T1110.002
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/windows-hardening/active-directory-methodology/TimeRoasting.md
+  sources_read:
+  - sources/repos/hacktricks/src/windows-hardening/active-directory-methodology/TimeRoasting.md
+
+- id: NET-AD-017
+  sheet: NET
+  category: AD
+  title: Check ADWS exposure and enumeration through port 9389
+  objective: Find DCs that expose ADWS on 9389 to untrusted segments and allow object enumeration through SOAP.
+  preconditions:
+  - Network reach to the DC on TCP 9389.
+  steps:
+  - Run nmap -p 9389 on each DC subnet and record each host that answers.
+  - Run SOAPHound against the DC and dump objects, ACLs and SPNs.
+  - Compare SOAPHound output with BloodHound output from LDAP.
+  - Check the firewall policy for restriction of 9389 to an admin tier.
+  example: "SOAPHound.exe --bhdump -c c:\\out -d lab.local -u user -p pass"
+  expected: ADWS on 9389 is reachable only from admin tier hosts and SOAPHound-style enumeration is detected.
+  severity: Medium
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-200
+    - CWE-284
+    attack:
+    - T1087.002
+    - T1046
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/windows-hardening/active-directory-methodology/adws-enumeration.md
+  sources_read:
+  - sources/repos/hacktricks/src/windows-hardening/active-directory-methodology/adws-enumeration.md
