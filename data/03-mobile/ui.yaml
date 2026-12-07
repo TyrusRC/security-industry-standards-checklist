@@ -295,3 +295,36 @@
   - sources/mastg/files/MASWE__weaknesses_MASVS-PLATFORM_MASWE-0036.md
   - sources/repos/www-project-mobile-top-10/2023-risks/m6-inadequate-privacy-controls.md
   - sources/repos/CheatSheetSeries/cheatsheets/Mobile_Application_Security_Cheat_Sheet.md
+
+- id: MOB-UI-008
+  sheet: MOBILE
+  category: UI
+  title: Test Android accessibility service for overlay abuse chain
+  objective: Find Android apps that request accessibility service and where a secondary install can read screen content or inject taps.
+  preconditions:
+  - An Android device with a target app.
+  steps:
+  - List installed apps with BIND_ACCESSIBILITY_SERVICE and read the service config.
+  - Install a lab accessibility service and record screen reads from a target app window.
+  - Try to inject TYPE_VIEW_CLICKED events on a sensitive field.
+  - Check whether the app sets setFilterTouchesWhenObscured on sensitive views.
+  example: adb shell dumpsys accessibility ; adb install evil-a11y.apk ; event log
+  expected: Sensitive views set setFilterTouchesWhenObscured, and the app refuses touches when an overlay is on screen.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    cwe:
+    - CWE-926
+    - CWE-1021
+    attack:
+    - T1626
+    masvs:
+    - MASVS-PLATFORM-1
+    mobile_top10:
+    - M3:2024
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/android-app-pentesting
+  sources_read:
+  - sources/repos/hacktricks/src/mobile-pentesting/android-app-pentesting/README.md

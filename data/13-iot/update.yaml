@@ -1,6 +1,6 @@
-- id: IOT-UPD-001
+- id: IOT-UPDATE-001
   sheet: IOT
-  category: UPD
+  category: UPDATE
   title: Check that firmware updates are signed and the device checks the signature
   objective: Finds devices that install unsigned or changed firmware.
   steps:
@@ -40,9 +40,9 @@
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
   - sources/repos/www-project-internet-of-things/tab_validate_and_test.md
-- id: IOT-UPD-002
+- id: IOT-UPDATE-002
   sheet: IOT
-  category: UPD
+  category: UPDATE
   title: Test the update channel for transport protection
   objective: Finds update downloads over HTTP or TLS without certificate checks.
   steps:
@@ -72,9 +72,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-UPD-003
+- id: IOT-UPDATE-003
   sheet: IOT
-  category: UPD
+  category: UPDATE
   title: Test anti-rollback of firmware
   objective: Finds devices that accept older vulnerable firmware.
   steps:
@@ -101,9 +101,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-UPD-004
+- id: IOT-UPDATE-004
   sheet: IOT
-  category: UPD
+  category: UPDATE
   title: Test interrupted updates and recovery
   objective: Finds devices that stay broken or unprotected after a failed update.
   steps:
@@ -132,9 +132,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-UPD-005
+- id: IOT-UPDATE-005
   sheet: IOT
-  category: UPD
+  category: UPDATE
   title: Check update notices and the published support period
   objective: Finds products with no update notice or published end of support.
   steps:
@@ -158,16 +158,16 @@
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-UPD-006
+- id: IOT-UPDATE-006
   sheet: IOT
-  category: UPD
+  category: UPDATE
   title: Check firmware rollback protection and version enforcement
   objective: Finds devices that accept a downgrade to a known vulnerable version through a replay or manual flash.
   steps:
   - Read the anti-rollback counter or version fuse from the bootloader.
   - Try to install a signed firmware package that is one major version older in a lab.
   - Try to write an older image directly to flash in a lab.
-  - Make sure the bootloader or secure element rejects each attempt.
+  - Make sure the bootloader or secure element rejects each downgrade try.
   - Check that the rollback counter advances on each update.
   example: 'Read the counter: fw_printenv rollback_index; flash an older signed image with the vendor tool and read the error; check the OTP fuse with a JTAG read in a lab.'
   expected: The device refuses to boot firmware older than the rollback counter. The counter sits in one-time-programmable storage or a secure element and advances with each update.
@@ -184,10 +184,39 @@
     iot_top10:
     - I4
   see:
-  - IOT-UPD-003
+  - IOT-UPDATE-003
   sources_read:
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
+
+- id: IOT-UPDATE-007
+  sheet: IOT
+  category: UPDATE
+  title: Test OTA firmware update for signature and rollback
+  objective: Find devices that accept unsigned firmware or that let an attacker roll back to a vulnerable version.
+  preconditions:
+  - Access to the OTA update channel.
+  steps:
+  - Capture the OTA update flow on a captive proxy and record the manifest and binary.
+  - Replace the binary with a modified copy and resubmit the update.
+  - Push an older signed firmware and record whether the device accepts the version.
+  - Check that the update checks a signature chain and a monotonic version counter.
+  example: mitmproxy -p 8080 ; curl --data-binary @evil.bin https://ota/update
+  expected: Updates need a chained signature, and a rollback to an earlier signed version is refused.
+  severity: Critical
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-494
+    - CWE-347
+    attack:
+    - T1195.002
+    iot_top10:
+    - I9
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
+  sources_read:
+  - sources/repos/hacktricks/src/hardware-physical-access/firmware-analysis/README.md

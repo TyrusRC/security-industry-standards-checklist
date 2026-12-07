@@ -42,3 +42,36 @@
   sources_read:
   - sources/extra/gap3-A/strandhogg.md
   - sources/repos/mastg/Document/0x05a-Platform-Overview.md
+
+- id: MOB-TASK-002
+  sheet: MOBILE
+  category: TASK
+  title: Test task affinity for StrandHogg-style hijack
+  objective: Find Android apps that share a task affinity with another app and let a malicious app replace their activity.
+  preconditions:
+  - An Android device and a target app.
+  steps:
+  - Read AndroidManifest.xml for taskAffinity, launchMode and allowTaskReparenting on each activity.
+  - Install a lab app with the same taskAffinity and allowTaskReparenting true.
+  - Start the target app and record which activity the system presents.
+  - Check that the activity sets launchMode singleInstance or singleTask with no shared affinity.
+  example: aapt dump xmltree app.apk AndroidManifest.xml | grep -A1 taskAffinity
+  expected: Activities set a unique taskAffinity or launchMode singleTask, and allowTaskReparenting is false.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    cwe:
+    - CWE-927
+    - CWE-290
+    attack:
+    - T1577
+    masvs:
+    - MASVS-PLATFORM-1
+    mobile_top10:
+    - M3:2024
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/android-app-pentesting
+  sources_read:
+  - sources/repos/hacktricks/src/mobile-pentesting/android-app-pentesting/README.md

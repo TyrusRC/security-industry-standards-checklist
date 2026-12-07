@@ -472,3 +472,36 @@
   - sources/mastg/files/MASWE__weaknesses_MASVS-PLATFORM_MASWE-0035.md
   - sources/repos/www-project-mobile-top-10/2023-risks/m2-inadequate-supply-chain-security.md
   - sources/repos/CheatSheetSeries/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.md
+
+- id: MOB-WEBVIEW-012
+  sheet: MOBILE
+  category: WEBVIEW
+  title: Test iOS WKWebView JavaScript bridge for credential leak
+  objective: Find iOS apps where a WKWebView loads mixed content or where the JavaScript bridge exposes keychain reads to web code.
+  preconditions:
+  - An iOS IPA and a jailbroken test device.
+  steps:
+  - Read the app Info.plist for NSAppTransportSecurity exceptions.
+  - Dump the IPA and list WKScriptMessageHandler implementations.
+  - Trigger each handler from an attacker-controlled page and record the response.
+  - Check that the bridge filters messages from origins outside the app allowlist.
+  example: otool -l app.ipa | grep -A3 NSAppTransportSecurity ; grep -r WKScriptMessageHandler app/
+  expected: WKWebView loads TLS-only content, and the JS bridge checks the origin on every call.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    cwe:
+    - CWE-284
+    - CWE-346
+    attack:
+    - T1456
+    masvs:
+    - MASVS-PLATFORM-2
+    mobile_top10:
+    - M3:2024
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/ios-pentesting
+  sources_read:
+  - sources/repos/hacktricks/src/mobile-pentesting/ios-pentesting/README.md

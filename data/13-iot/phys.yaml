@@ -154,3 +154,60 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
+
+- id: IOT-PHYS-006
+  sheet: IOT
+  category: PHYS
+  title: Test UART debug console for root shell exposure
+  objective: Find devices that drop to a root shell or bootloader on UART with no password after power-up.
+  preconditions:
+  - Physical access to the board and a USB-TTL adapter.
+  steps:
+  - Locate UART pads on the PCB and confirm pin levels with a logic analyzer.
+  - Attach a USB-TTL adapter at the common baud rates and record boot output.
+  - Try to interrupt bootloader with Ctrl-C and read for a shell prompt.
+  - Check the device config for console disabled on the production build.
+  example: picocom -b 115200 /dev/ttyUSB0 ; interrupt with Ctrl-C at U-Boot prompt
+  expected: UART is disabled on production, or the boot sequence asks for a strong password and bootloader is locked.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-1263
+    - CWE-287
+    attack:
+    - T1200
+    iot_top10:
+    - I9
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
+  sources_read:
+  - sources/repos/hacktricks/src/hardware-physical-access/README.md
+- id: IOT-PHYS-007
+  sheet: IOT
+  category: PHYS
+  title: Test SPI flash dump for secret and key material
+  objective: Find devices whose external SPI flash holds plaintext credentials, keys or cloud tokens that a desolder dump reveals.
+  preconditions:
+  - Physical access to the device and a SPI programmer.
+  steps:
+  - Identify the SPI flash chip and connect a programmer with a SOIC-8 clip.
+  - Dump the chip contents with flashrom and extract the filesystem with binwalk.
+  - Grep the extracted filesystem for keys, cloud tokens and WPA-PSK strings.
+  - Check the design for external flash encryption with a per-device key.
+  example: flashrom -p ch341a_spi -r dump.bin ; binwalk -e dump.bin ; grep -r 'BEGIN PRIVATE KEY' _dump.bin.extracted/
+  expected: External flash is encrypted with a per-device key or holds no cleartext secret.
+  severity: Critical
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-312
+    - CWE-311
+    attack:
+    - T1200
+    iot_top10:
+    - I9
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
+  sources_read:
+  - sources/repos/hacktricks/src/hardware-physical-access/firmware-analysis/README.md

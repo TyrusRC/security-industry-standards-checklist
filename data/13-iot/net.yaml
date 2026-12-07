@@ -221,3 +221,60 @@
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
+
+- id: IOT-NET-008
+  sheet: IOT
+  category: NET
+  title: Test BLE pairing for Just Works downgrade
+  objective: Find BLE peripherals that let a passive attacker force Just Works pairing and sniff the link key.
+  preconditions:
+  - A target BLE device in pairing mode.
+  steps:
+  - List BLE services the device advertises and record the IO capabilities.
+  - Try pairing with a controller that advertises NoInputNoOutput and read the response.
+  - Sniff the pairing handshake with ubertooth or nRF52 and record the link key.
+  - Check the device for Secure Connections only and a minimum security mode of 4.
+  example: bluetoothctl ; sudo btmon ; hcitool lescan
+  expected: The device refuses Just Works pairing and needs Secure Connections with out-of-band or passkey entry.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-287
+    - CWE-327
+    attack:
+    - T1200
+    iot_top10:
+    - I3
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/radio-hacking
+  sources_read:
+  - sources/repos/hacktricks/src/radio-hacking/README.md
+- id: IOT-NET-009
+  sheet: IOT
+  category: NET
+  title: Test Zigbee join for network key capture in the clear
+  objective: Find Zigbee networks that use the Trust Center default link key or leak the network key during device join.
+  preconditions:
+  - A Zigbee-capable SDR such as KillerBee.
+  steps:
+  - Scan 2.4 GHz Zigbee channels with a KillerBee adapter and capture join traffic.
+  - Try to join as a new device and record the transport-key APS frame.
+  - Decrypt the network key with the default ZigBeeAlliance09 key.
+  - Check the gateway for install-code pairing and Centralized Security on each join.
+  example: zbstumbler ; zbdump -c 15 -w pcap ; zbscapy decrypt
+  expected: Join uses install-code pairing, the default Link Key is off, and network keys never travel in the clear.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-321
+    - CWE-326
+    attack:
+    - T1200
+    iot_top10:
+    - I3
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/radio-hacking
+  sources_read:
+  - sources/repos/hacktricks/src/radio-hacking/README.md

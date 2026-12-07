@@ -167,3 +167,33 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
+
+- id: IOT-COMP-006
+  sheet: IOT
+  category: COMP
+  title: Test secure boot chain for version pin and downgrade
+  objective: Find devices where secure boot anchors a chain but allows downgrading the bootloader or kernel to a known-vuln version.
+  preconditions:
+  - JTAG or vendor flash tool access.
+  steps:
+  - 'Read the boot chain: ROM to bootloader to kernel to rootfs and confirm each step checks the next.'
+  - Try to flash an older signed bootloader and record whether the ROM accepts it.
+  - Check the fuse-backed anti-rollback counter and read the current value.
+  - Audit the design for a counter write on every validated update.
+  example: esptool.py read_fuse ; openocd flash write older.bin
+  expected: Secure boot checks each stage and the anti-rollback counter refuses a step back to an older image.
+  severity: Critical
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-1256
+    - CWE-1240
+    attack:
+    - T1200
+    - T1554
+    iot_top10:
+    - I9
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
+  sources_read:
+  - sources/repos/hacktricks/src/hardware-physical-access/README.md

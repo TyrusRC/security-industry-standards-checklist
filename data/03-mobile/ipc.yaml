@@ -590,3 +590,36 @@
   - sources/repos/www-project-mobile-top-10/2023-risks/m4-insufficient-input-output-validation.md
   - sources/repos/mastg/techniques/android/MASTG-TECH-0014.md
   - sources/repos/mastg/techniques/android/MASTG-TECH-0148.md
+
+- id: MOB-IPC-014
+  sheet: MOBILE
+  category: IPC
+  title: Test iOS universal link for assetlinks and host-header hijack
+  objective: Find iOS apps whose Associated Domains let a stale host or a shared CDN hijack a universal link flow.
+  preconditions:
+  - An iOS app with Associated Domains.
+  steps:
+  - Read the apple-app-site-association file on every listed domain.
+  - Confirm each path pattern pins the app bundle id and no other app shares it.
+  - Try to serve the association file from a stale subdomain and record the device behaviour.
+  - Check the universal link for a token-bound callback that refuses a replayed URL.
+  example: curl https://<domain>/.well-known/apple-app-site-association | jq .
+  expected: Each app site association pins the current bundle id, and callback URLs carry a single-use token.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-926
+    - CWE-346
+    attack:
+    - T1577
+    masvs:
+    - MASVS-PLATFORM-3
+    mobile_top10:
+    - M3:2024
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/ios-pentesting
+  sources_read:
+  - sources/repos/hacktricks/src/mobile-pentesting/ios-pentesting/README.md

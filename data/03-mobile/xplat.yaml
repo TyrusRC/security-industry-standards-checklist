@@ -129,3 +129,36 @@
   - sources/repos/mastg/best-practices/MASTG-BEST-0012.md
   - sources/repos/mastg/knowledge/android/MASVS-CODE/MASTG-KNOW-0004.md
   - sources/mastg/files/MASWE__weaknesses_MASVS-PLATFORM_MASWE-0035.md
+
+- id: MOB-XPLAT-004
+  sheet: MOBILE
+  category: XPLAT
+  title: Test Flutter asset bundle for secret and endpoint leak
+  objective: Find Flutter apps that bundle secrets in assets or that ship hardcoded endpoints inside the compiled Dart snapshot.
+  preconditions:
+  - A Flutter APK or IPA.
+  steps:
+  - Unzip the APK and list files under assets/flutter_assets/.
+  - Run blutter or reFlutter against libapp.so and dump the Dart snapshot strings.
+  - Grep the output for API keys, tokens and private hostnames.
+  - Check the build pipeline for environment separation of production assets.
+  example: unzip -l app.apk | grep flutter_assets ; blutter libapp.so out/ ; grep -r API_KEY out/
+  expected: Flutter asset bundle holds no secret, and sensitive endpoints resolve at runtime from a server config.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    cwe:
+    - CWE-798
+    - CWE-312
+    attack:
+    - T1555
+    masvs:
+    - MASVS-STORAGE-2
+    mobile_top10:
+    - M9:2024
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/android-app-pentesting/flutter
+  sources_read:
+  - sources/repos/hacktricks/src/mobile-pentesting/android-app-pentesting/flutter.md
