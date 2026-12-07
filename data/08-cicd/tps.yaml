@@ -256,3 +256,34 @@
     - T1195.002
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/GitHub_Actions_Security_Cheat_Sheet.md
+
+- id: CICD-TPS-008
+  sheet: CICD
+  category: TPS
+  title: Test reusable workflow pin for commit SHA over tag
+  objective: Find pipelines that reference a reusable workflow or action by tag or branch instead of a commit SHA.
+  preconditions:
+  - Read access to .github/workflows and Dependabot config.
+  steps:
+  - List every uses line in .github/workflows and record the ref type.
+  - Flag any ref that is a tag such as v3 or a branch such as main.
+  - Check whether the repository Dependabot config pins third-party actions.
+  - Audit the referenced actions for recent force-push on the referenced tag.
+  example: 'grep -rE ''uses: [^@]+@[^0-9a-f]{40}'' .github/workflows/'
+  expected: Every third-party action and reusable workflow pins a 40-char commit SHA, and Dependabot refreshes the SHA.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-494
+    - CWE-284
+    attack:
+    - T1195.001
+    cicd_top10:
+    - CICD-SEC-5
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd/github-security
+  sources_read:
+  - sources/repos/hacktricks/src/pentesting-ci-cd/github-security/README.md

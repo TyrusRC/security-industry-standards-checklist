@@ -1,0 +1,140 @@
+{
+  "gdpr": {
+    "Art.12": [
+      "PRIV-DSR-001",
+      "PRIV-DSR-002",
+      "PRIV-DSR-006",
+      "PRIV-NOTICE-001",
+      "PRIV-NOTICE-003"
+    ],
+    "Art.13": [
+      "PRIV-GOV-005",
+      "PRIV-MINIM-003",
+      "PRIV-NOTICE-001",
+      "PRIV-NOTICE-002",
+      "PRIV-NOTICE-004",
+      "PRIV-RET-001",
+      "PRIV-SHARE-001",
+      "PRIV-XFER-002"
+    ],
+    "Art.15": [
+      "PRIV-DSR-001",
+      "PRIV-DSR-002"
+    ],
+    "Art.16": [
+      "PRIV-DSR-003",
+      "PRIV-GOV-004"
+    ],
+    "Art.17": [
+      "PRIV-RET-003",
+      "PRIV-RET-004",
+      "PRIV-RET-005"
+    ],
+    "Art.19": [
+      "PRIV-DSR-003",
+      "PRIV-RET-004"
+    ],
+    "Art.20": [
+      "PRIV-DSR-004"
+    ],
+    "Art.21": [
+      "PRIV-DSR-005"
+    ],
+    "Art.22": [
+      "PRIV-GOV-005"
+    ],
+    "Art.25": [
+      "PRIV-CONSENT-002",
+      "PRIV-GOV-003",
+      "PRIV-MINIM-001",
+      "PRIV-MINIM-002",
+      "PRIV-MINIM-004",
+      "PRIV-MINIM-005",
+      "PRIV-SHARE-004",
+      "PRIV-SHARE-005"
+    ],
+    "Art.28": [
+      "PRIV-BREACH-005",
+      "PRIV-SHARE-003",
+      "PRIV-SHARE-004"
+    ],
+    "Art.30": [
+      "PRIV-GOV-001",
+      "PRIV-SHARE-003",
+      "PRIV-XFER-001",
+      "PRIV-XFER-003"
+    ],
+    "Art.32": [
+      "PRIV-BREACH-004",
+      "PRIV-MINIM-004",
+      "PRIV-SEC-001",
+      "PRIV-SEC-002",
+      "PRIV-SEC-003",
+      "PRIV-SEC-004",
+      "PRIV-SEC-005",
+      "PRIV-SEC-006",
+      "PRIV-SEC-007"
+    ],
+    "Art.33": [
+      "PRIV-BREACH-001",
+      "PRIV-BREACH-002",
+      "PRIV-BREACH-004",
+      "PRIV-BREACH-005"
+    ],
+    "Art.34": [
+      "PRIV-BREACH-001",
+      "PRIV-BREACH-003"
+    ],
+    "Art.35": [
+      "PRIV-GOV-002"
+    ],
+    "Art.44": [
+      "PRIV-XFER-001",
+      "PRIV-XFER-002",
+      "PRIV-XFER-003"
+    ],
+    "Art.45": [
+      "PRIV-XFER-002"
+    ],
+    "Art.46": [
+      "PRIV-XFER-002"
+    ],
+    "Art.47": [
+      "PRIV-XFER-002"
+    ],
+    "Art.49": [
+      "PRIV-XFER-002"
+    ],
+    "Art.5": [
+      "PRIV-DSR-003",
+      "PRIV-GOV-004",
+      "PRIV-MINIM-001",
+      "PRIV-MINIM-002",
+      "PRIV-MINIM-003",
+      "PRIV-NOTICE-002",
+      "PRIV-RET-001",
+      "PRIV-RET-002",
+      "PRIV-RET-005",
+      "PRIV-SEC-001",
+      "PRIV-SEC-003",
+      "PRIV-SEC-005",
+      "PRIV-SHARE-005"
+    ],
+    "Art.6": [
+      "PRIV-CONSENT-001",
+      "PRIV-MINIM-003",
+      "PRIV-SHARE-001",
+      "PRIV-SHARE-002"
+    ],
+    "Art.7": [
+      "PRIV-CONSENT-001",
+      "PRIV-CONSENT-002",
+      "PRIV-CONSENT-003",
+      "PRIV-CONSENT-004",
+      "PRIV-CONSENT-005",
+      "PRIV-NOTICE-004",
+      "PRIV-SHARE-001",
+      "PRIV-SHARE-002"
+    ]
+  }
+}

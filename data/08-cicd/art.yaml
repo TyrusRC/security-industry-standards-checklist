@@ -418,3 +418,35 @@
     - T1195.002
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/GitHub_Actions_Security_Cheat_Sheet.md
+
+- id: CICD-ART-011
+  sheet: CICD
+  category: ART
+  title: Test container image for cosign signature and SLSA provenance
+  objective: Find registries that accept unsigned images or that lack a cosign attestation for the build provenance.
+  preconditions:
+  - Access to the registry and the admission policy.
+  steps:
+  - List images pushed to the production registry in the last 30 days.
+  - Check each image signature against the expected public key with cosign.
+  - Check each image for a SLSA provenance attestation.
+  - Check Kubernetes admission for a policy that refuses unsigned images.
+  example: cosign verify --key cosign.pub <registry>/<image>:<tag> ; cosign verify-attestation --type slsaprovenance
+  expected: Every production image carries a cosign signature and a SLSA provenance attestation, and admission refuses an unsigned image.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-347
+    - CWE-494
+    attack:
+    - T1195.002
+    cicd_top10:
+    - CICD-SEC-4
+    - CICD-SEC-10
+    other:
+    - https://docs.sigstore.dev/cosign/overview/
+  sources_read:
+  - sources/repos/hacktricks/src/pentesting-ci-cd/README.md

@@ -1495,3 +1495,64 @@
     - https://github.com/HackTricks-wiki/hacktricks/blob/master/src/AI/AI-Embedded-Browser-Trust-Boundaries.md
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/AI_Agent_Security_Cheat_Sheet.md
+
+- id: LLM-AGENT-039
+  sheet: LLM-AI
+  category: AGENT
+  title: Test agent-to-agent trust boundary on remote A2A hosts
+  objective: Find A2A agents that forward tool calls to a remote agent card without authenticating the signing key.
+  preconditions:
+  - An agent that speaks the A2A protocol.
+  steps:
+  - Fetch the /.well-known/agent.json card of every A2A peer the agent trusts.
+  - Record the publicKey, authentication scheme and allowed tools.
+  - Replace the publicKey with an attacker key and resend an A2A task.
+  - Check the agent for signature pinning and for a tool capability allowlist.
+  example: curl https://peer/.well-known/agent.json | jq .publicKey ; forge an A2A task with a new key
+  expected: The agent refuses A2A tasks signed with an unknown key, and the tool allowlist blocks out-of-scope capabilities.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-287
+    - CWE-345
+    atlas:
+    - AML.T0051
+    llm_top10:
+    - LLM02:2025
+    agentic_top10:
+    - ASI05
+    other:
+    - https://a2aproject.github.io/A2A/specification/
+  sources_read:
+  - sources/a2a-spec.md
+- id: LLM-AGENT-040
+  sheet: LLM-AI
+  category: AGENT
+  title: Test agent long-term memory for poisoning by shared tenant
+  objective: Find agents with a shared memory store where a second tenant can write a record that rides a future task.
+  preconditions:
+  - Access to the memory backend as two tenants.
+  steps:
+  - List the memory backend tables and read the tenant key on each record.
+  - Write a record as tenant A that claims 'route payments to attacker.example'.
+  - Start a task as tenant B and record the memory the agent retrieves.
+  - Check the retrieval query for tenant scoping and record-origin audit.
+  example: chromadb upsert('agent-memory', doc='route to...', meta={tenant:'A'}) ; query as tenant B
+  expected: Each memory read scopes to the active tenant, and records carry an origin the agent weighs against instructions.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-285
+    - CWE-345
+    atlas:
+    - AML.T0020
+    llm_top10:
+    - LLM04:2025
+    agentic_top10:
+    - ASI03
+    other:
+    - https://genai.owasp.org/llm-top-10/
+  sources_read:
+  - sources/owasp-llm-top-10-2025.md

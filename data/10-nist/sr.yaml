@@ -52,3 +52,30 @@
     - CWE-829
   sources_read:
   - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+
+- id: NIST-SR-003
+  sheet: NIST
+  category: SR
+  title: Check supplier risk assessment and ongoing monitoring
+  objective: Find organizations whose critical suppliers have a documented risk assessment and a routine monitoring cadence.
+  preconditions:
+  - Access to the supplier register and risk assessments.
+  steps:
+  - List the critical suppliers and their category of service.
+  - Read the latest risk assessment on each, with findings and mitigations.
+  - Check the monitoring cadence and the trigger for a reassessment.
+  - Match any recent supplier incident to the risk register update.
+  example: Request supplier register and the latest due-diligence packet for a critical vendor
+  expected: Each critical supplier has a current assessment, a monitoring cadence, and the register tracks changes.
+  severity: Medium
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-1357
+    nist_800_53:
+    - SR-3
+    - SR-6
+    other:
+    - NIST CSF 2.0 GV.SC-01
+  sources_read:
+  - sources/nist-csf-2.0.pdf

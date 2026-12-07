@@ -367,3 +367,35 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/CI_CD_Security_Cheat_Sheet.md
   - sources/nist_ssdf/ssdf.txt
+
+- id: CICD-DEP-010
+  sheet: CICD
+  category: DEP
+  title: Test npm install script against typosquat and preinstall
+  objective: Find pipelines that run npm install with scripts on and that import packages whose name differs from the maintained one by one letter.
+  preconditions:
+  - Access to the repository and CI config.
+  steps:
+  - Audit package.json dependencies against the top-downloaded set with npq or similar.
+  - Scan preinstall and postinstall scripts of every dependency for shell commands.
+  - Run install in a sandbox with --ignore-scripts and record the build success.
+  - Check CI config for --ignore-scripts and for a lockfile integrity check.
+  example: npm install --ignore-scripts --dry-run ; npq add <pkg>
+  expected: CI installs with --ignore-scripts or runs install in an isolated container, and the lockfile pins integrity hashes.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-1104
+    - CWE-829
+    attack:
+    - T1195.001
+    cicd_top10:
+    - CICD-SEC-3
+    - CICD-SEC-5
+    other:
+    - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd
+  sources_read:
+  - sources/repos/hacktricks/src/pentesting-ci-cd/README.md

@@ -52,3 +52,32 @@
     - SA-15(7)
   sources_read:
   - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+
+- id: NIST-SA-003
+  sheet: NIST
+  category: SA
+  title: Check that developer security testing runs and gets reviewed
+  objective: Find projects whose developer team runs SAST, DAST and SCA and whose findings reach a review record before release.
+  preconditions:
+  - Access to developer testing reports and release records.
+  steps:
+  - Request the developer security testing plan and the last three test reports.
+  - Confirm SAST, DAST, SCA and manual code review each appear with dates.
+  - Match findings to tickets and release approval records.
+  - Check that the test tool versions and rules are kept current.
+  example: Request latest SAST report and the tracker links for high-severity findings
+  expected: Developer testing runs each release, findings reach a tracker, and the release record names the reviewer.
+  severity: Medium
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    cwe:
+    - CWE-1053
+    nist_800_53:
+    - SA-11
+    other:
+    - NIST SSDF PW.7
+    - NIST 800-115 115-5.2
+  sources_read:
+  - sources/nist-ssdf-1.1.pdf

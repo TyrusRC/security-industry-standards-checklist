@@ -134,3 +134,30 @@
     - CWE-434
   sources_read:
   - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+
+- id: NIST-SI-006
+  sheet: NIST
+  category: SI
+  title: Check software and firmware integrity through installed-base check
+  objective: Find systems whose installed software and firmware is matched to a signed baseline on a routine cadence.
+  preconditions:
+  - Access to the asset inventory and signed baselines.
+  steps:
+  - Request the asset inventory with installed software and firmware versions.
+  - Compare each row to the vendor signed baseline.
+  - Record any drift and the ticket that handles it.
+  - Check the cadence of the integrity check and the alert on unapproved change.
+  example: For 20 assets, pull installed build and match to the vendor manifest
+  expected: Each asset matches the signed baseline, drift is tracked, and the cadence fires at the stated interval.
+  severity: Medium
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-345
+    - CWE-347
+    nist_800_53:
+    - SI-7
+    other:
+    - NIST CSF 2.0 PR.DS-01
+  sources_read:
+  - sources/nist-csf-2.0.pdf

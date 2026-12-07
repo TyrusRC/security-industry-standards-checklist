@@ -1,6 +1,6 @@
 import json,glob,yaml,sys
 ids={t['id'] for f in glob.glob('data/*/*.yaml') if '/mappings/' not in f for t in yaml.safe_load(open(f)) or [] if isinstance(t,dict) and 'id' in t}
-cats={"pci_dss":"pci_dss","nist_800_53":"nist80053","cheatsheet":"cheatsheets","tool_check":"checks"}; err=0
+cats={"pci_dss":"pci_dss","nist_800_53":"nist80053","cheatsheet":"cheatsheets","tool_check":"checks","gdpr":"gdpr","vn_privacy":"vn_privacy"}; err=0
 for mf in glob.glob("data/mappings/*.json"):
     for k,m in json.load(open(mf)).items():
         cat={i["id"] for i in json.load(open(f"catalog/{cats[k]}.json"))["items"]}

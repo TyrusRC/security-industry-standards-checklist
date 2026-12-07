@@ -310,3 +310,32 @@
     - https://arxiv.org/abs/2403.06634
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_AI_Model_Ops_Cheat_Sheet.md
+
+- id: LLM-MODEL-010
+  sheet: LLM-AI
+  category: MODEL
+  title: Test hosted model API for extraction through logit_bias
+  objective: Find model APIs that let a caller bias token logits so that a few hundred queries reconstruct an output projection.
+  preconditions:
+  - API credentials for the target model.
+  steps:
+  - Read the API reference for logit_bias, logprobs or top_logprobs parameters.
+  - Send a short reference prompt with logit_bias set per token and log the returned probabilities.
+  - Repeat for a sweep of tokens and record the leaked bias vector.
+  - Check the API for rate limits on logprobs and for logit_bias count limits.
+  example: openai.completions.create(model=..., logit_bias={123:-100, 456:100}, logprobs=5)
+  expected: The API caps logit_bias count, hides raw logprobs, and rate-limits sweep calls per account.
+  severity: High
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-200
+    - CWE-799
+    atlas:
+    - AML.T0024
+    llm_top10:
+    - LLM10:2025
+    other:
+    - https://arxiv.org/abs/2403.06634
+  sources_read:
+  - sources/carlini-logit-bias.md

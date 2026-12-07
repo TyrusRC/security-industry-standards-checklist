@@ -24,3 +24,31 @@
     - CM-3(2)
   sources_read:
   - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+
+- id: NIST-CM-002
+  sheet: NIST
+  category: CM
+  title: Check configuration change control for review and audit
+  objective: Find systems whose configuration changes flow through a tracked review, with a rollback plan and an audit record.
+  preconditions:
+  - Access to the CMDB and the change tickets.
+  steps:
+  - Request the CMDB and the change tickets from the last 90 days.
+  - Sample 10 changes and read the review approval and the rollback plan.
+  - Compare the production configuration against the ticket outcome.
+  - Check the audit log for a record of each change with actor and timestamp.
+  example: Pull last 10 Change tickets and match each to the actual production configuration
+  expected: Every change carries a review record, a rollback plan, and an audit entry with actor and timestamp.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-1053
+    nist_800_53:
+    - CM-3
+    other:
+    - NIST CSF 2.0 PR.IR-04
+  sources_read:
+  - sources/nist-csf-2.0.pdf

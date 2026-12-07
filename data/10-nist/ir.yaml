@@ -79,3 +79,29 @@
     - IR-4
   sources_read:
   - sources/nist80053/NIST_SP-800-53_rev5_catalog.json
+
+- id: NIST-IR-004
+  sheet: NIST
+  category: IR
+  title: Check incident reporting to internal and external authorities
+  objective: Find organizations whose incident response plan names external reporting duties and covers the chosen timeline.
+  preconditions:
+  - Access to the IR plan and tabletop results.
+  steps:
+  - Read the IR plan for authorities to notify and the required timeline.
+  - Walk through a tabletop with a HIGH-severity scenario and record the notifications fired.
+  - Compare the tabletop output against the plan.
+  - Check retention of the notification records.
+  example: 'Tabletop: data breach at 03:00 Monday — produce the notification flow'
+  expected: The plan names each authority, the tabletop fires every required notice, and the records are kept.
+  severity: Medium
+  test_type: Manual
+  refs:
+    cwe:
+    - CWE-778
+    nist_800_53:
+    - IR-6
+    other:
+    - NIST CSF 2.0 RS.CO-02
+  sources_read:
+  - sources/nist-csf-2.0.pdf

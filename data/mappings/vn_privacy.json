@@ -1,0 +1,122 @@
+{
+  "vn_privacy": {
+    "L91-Art.10": [
+      "PRIV-VNCONSENT-004",
+      "PRIV-VNRIGHTS-006"
+    ],
+    "L91-Art.11": [
+      "PRIV-VNMKT-003"
+    ],
+    "L91-Art.12": [
+      "PRIV-VNSEC-006"
+    ],
+    "L91-Art.13": [
+      "PRIV-VNRIGHTS-003"
+    ],
+    "L91-Art.14": [
+      "PRIV-VNPROC-002",
+      "PRIV-VNRIGHTS-004",
+      "PRIV-VNRIGHTS-005",
+      "PRIV-VNSEC-005"
+    ],
+    "L91-Art.15": [
+      "PRIV-VNPROC-003",
+      "PRIV-VNRIGHTS-001",
+      "PRIV-VNRIGHTS-002"
+    ],
+    "L91-Art.17": [
+      "PRIV-VNPROC-003",
+      "PRIV-VNSEC-004"
+    ],
+    "L91-Art.19": [
+      "PRIV-VNCONSENT-006"
+    ],
+    "L91-Art.2": [
+      "PRIV-VNSEC-005",
+      "PRIV-VNSENS-001"
+    ],
+    "L91-Art.20": [
+      "PRIV-VNXFER-001",
+      "PRIV-VNXFER-002",
+      "PRIV-VNXFER-003",
+      "PRIV-VNXFER-004",
+      "PRIV-VNXFER-005"
+    ],
+    "L91-Art.21": [
+      "PRIV-VNDPIA-001",
+      "PRIV-VNDPIA-002",
+      "PRIV-VNDPIA-003"
+    ],
+    "L91-Art.22": [
+      "PRIV-VNDPIA-003",
+      "PRIV-VNXFER-003"
+    ],
+    "L91-Art.23": [
+      "PRIV-VNBREACH-001",
+      "PRIV-VNBREACH-002",
+      "PRIV-VNBREACH-003",
+      "PRIV-VNBREACH-004"
+    ],
+    "L91-Art.24": [
+      "PRIV-VNSENS-003",
+      "PRIV-VNSENS-004"
+    ],
+    "L91-Art.25": [
+      "PRIV-VNSENS-009"
+    ],
+    "L91-Art.26": [
+      "PRIV-VNSENS-007"
+    ],
+    "L91-Art.27": [
+      "PRIV-VNBREACH-005"
+    ],
+    "L91-Art.28": [
+      "PRIV-VNMKT-001",
+      "PRIV-VNMKT-002",
+      "PRIV-VNMKT-003",
+      "PRIV-VNRIGHTS-007"
+    ],
+    "L91-Art.29": [
+      "PRIV-VNMKT-003",
+      "PRIV-VNMKT-004"
+    ],
+    "L91-Art.30": [
+      "PRIV-VNAUTO-001",
+      "PRIV-VNAUTO-002",
+      "PRIV-VNSEC-006"
+    ],
+    "L91-Art.31": [
+      "PRIV-VNSENS-005",
+      "PRIV-VNSENS-006"
+    ],
+    "L91-Art.32": [
+      "PRIV-VNSENS-008"
+    ],
+    "L91-Art.33": [
+      "PRIV-VNSENS-002"
+    ],
+    "L91-Art.37": [
+      "PRIV-VNPROC-001",
+      "PRIV-VNPROC-002",
+      "PRIV-VNSEC-001",
+      "PRIV-VNSEC-003"
+    ],
+    "L91-Art.4": [
+      "PRIV-VNCONSENT-004",
+      "PRIV-VNCONSENT-005",
+      "PRIV-VNRIGHTS-001",
+      "PRIV-VNRIGHTS-003",
+      "PRIV-VNRIGHTS-004",
+      "PRIV-VNRIGHTS-006",
+      "PRIV-VNRIGHTS-007"
+    ],
+    "L91-Art.7": [
+      "PRIV-VNSEC-004"
+    ],
+    "L91-Art.9": [
+      "PRIV-VNCONSENT-001",
+      "PRIV-VNCONSENT-002",
+      "PRIV-VNCONSENT-003"
+    ]
+  }
+}
