@@ -1,6 +1,6 @@
-- id: IOT-PHYS-001
+- id: IOT-PHYSICAL-001
   sheet: IOT
-  category: PHYS
+  category: PHYSICAL
   title: Review the casing, ports and tamper protection of the device
   objective: Finds exposed ports and a casing that gives easy access to the board.
   steps:
@@ -25,9 +25,9 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-PHYS-002
+- id: IOT-PHYSICAL-002
   sheet: IOT
-  category: PHYS
+  category: PHYSICAL
   title: Test flash and memory extraction
   objective: Finds devices where an attacker can read the firmware and secrets from the chip.
   steps:
@@ -62,9 +62,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Cryptographic_Storage_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-PHYS-003
+- id: IOT-PHYSICAL-003
   sheet: IOT
-  category: PHYS
+  category: PHYSICAL
   title: Test the physical access of lost or captured devices to cloud accounts
   objective: Finds devices that give a finder access to the account or network.
   steps:
@@ -96,9 +96,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-PHYS-004
+- id: IOT-PHYSICAL-004
   sheet: IOT
-  category: PHYS
+  category: PHYSICAL
   title: Check side channels and fault injection protection for high-risk devices
   objective: Finds secrets that leak through power analysis or glitches.
   steps:
@@ -121,9 +121,9 @@
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-PHYS-005
+- id: IOT-PHYSICAL-005
   sheet: IOT
-  category: PHYS
+  category: PHYSICAL
   title: Test JTAG and UART debug port access and lock state
   objective: Finds active debug interfaces that give shell or memory access to an attacker with physical access.
   steps:
@@ -155,9 +155,9 @@
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
 
-- id: IOT-PHYS-006
+- id: IOT-PHYSICAL-006
   sheet: IOT
-  category: PHYS
+  category: PHYSICAL
   title: Test UART debug console for root shell exposure
   objective: Find devices that drop to a root shell or bootloader on UART with no password after power-up.
   preconditions:
@@ -183,9 +183,9 @@
     - https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
   sources_read:
   - sources/repos/hacktricks/src/hardware-physical-access/README.md
-- id: IOT-PHYS-007
+- id: IOT-PHYSICAL-007
   sheet: IOT
-  category: PHYS
+  category: PHYSICAL
   title: Test SPI flash dump for secret and key material
   objective: Find devices whose external SPI flash holds plaintext credentials, keys or cloud tokens that a desolder dump reveals.
   preconditions:

@@ -12,7 +12,7 @@
    "K8S-CMP-001",
    "K8S-CMP-004",
    "CICD-CFG-003",
-   "IOT-COMP-004"
+   "IOT-COMPONENT-004"
   ],
   "2.2.2": [
    "NET-SVC-006",
@@ -20,7 +20,7 @@
    "WEB-AUTHN-001",
    "WEB-CONF-007",
    "DESK-CONF-004",
-   "IOT-DEF-001"
+   "IOT-DEFENSE-001"
   ],
   "2.2.3": [
    "PCI-CFG-001"
@@ -33,7 +33,7 @@
    "WEB-CONF-002",
    "WEB-CONF-009",
    "API-CONF-006",
-   "IOT-DEF-003"
+   "IOT-DEFENSE-003"
   ],
   "2.2.5": [
    "NET-ADM-002",
@@ -246,7 +246,7 @@
    "WEB-DEP-002",
    "CICD-ART-004",
    "DESK-DEP-001",
-   "IOT-COMP-001"
+   "IOT-COMPONENT-001"
   ],
   "6.3.3": [
    "NET-VULN-004",

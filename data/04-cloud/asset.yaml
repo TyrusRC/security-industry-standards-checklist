@@ -1,6 +1,6 @@
-- id: CLD-AST-001
+- id: CLD-ASSET-001
   sheet: CLD
-  category: AST
+  category: ASSET
   title: Build and check the cloud asset inventory
   objective: Finds resources that no one owns, tracks or patches.
   steps:
@@ -28,9 +28,9 @@
   - sources/top10s/cnas_index.md
   - sources/repos/CheatSheetSeries/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Cloud_Architecture_Cheat_Sheet.md
-- id: CLD-AST-002
+- id: CLD-ASSET-002
   sheet: CLD
-  category: AST
+  category: ASSET
   title: Find undocumented APIs and microservices
   objective: Finds services and API routes that run but are not in any design or API definition.
   steps:
@@ -58,9 +58,9 @@
   - sources/top10s/cnas_index.md
   - sources/repos/CheatSheetSeries/cheatsheets/Microservices_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Cloud_Architecture_Cheat_Sheet.md
-- id: CLD-AST-003
+- id: CLD-ASSET-003
   sheet: CLD
-  category: AST
+  category: ASSET
   title: Find unused regions, ghost resources and stale environments
   objective: Finds forgotten resources that run with old software and no monitoring.
   steps:
@@ -90,9 +90,9 @@
   - sources/top10s/cnas_index.md
   - sources/repos/CheatSheetSeries/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Cloud_Architecture_Cheat_Sheet.md
-- id: CLD-AST-004
+- id: CLD-ASSET-004
   sheet: CLD
-  category: AST
+  category: ASSET
   title: Check decommissioning of resources, data and access
   objective: Finds deleted services that leave data, keys, DNS records or access behind.
   steps:

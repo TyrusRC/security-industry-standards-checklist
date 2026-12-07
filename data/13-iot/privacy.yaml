@@ -1,6 +1,6 @@
-- id: IOT-PRIV-001
+- id: IOT-PRIVACY-001
   sheet: IOT
-  category: PRIV
+  category: PRIVACY
   title: Map the personal data that the device and its cloud collect
   objective: Finds data that the device collects without need or without notice.
   steps:
@@ -28,9 +28,9 @@
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-PRIV-002
+- id: IOT-PRIVACY-002
   sheet: IOT
-  category: PRIV
+  category: PRIVACY
   title: Test removal of personal data at factory reset and transfer of ownership
   objective: Finds data that stays on a device after reset or sale.
   steps:
@@ -60,9 +60,9 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-PRIV-003
+- id: IOT-PRIVACY-003
   sheet: IOT
-  category: PRIV
+  category: PRIVACY
   title: Check unique device identifiers and metadata for tracking
   objective: Finds identifiers that let others track users.
   steps:
@@ -87,9 +87,9 @@
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-PRIV-004
+- id: IOT-PRIVACY-004
   sheet: IOT
-  category: PRIV
+  category: PRIVACY
   title: Check consent, privacy controls and third-party sharing for the device
   objective: Finds sharing with partners without consent and no control for the user.
   steps:

@@ -1,6 +1,6 @@
-- id: IOT-ECO-001
+- id: IOT-ECOSYSTEM-001
   sheet: IOT
-  category: ECO
+  category: ECOSYSTEM
   title: Test the device web interface for authentication and input flaws
   objective: Finds missing login, injection and XSS in the device web interface.
   steps:
@@ -30,9 +30,9 @@
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-ECO-002
+- id: IOT-ECOSYSTEM-002
   sheet: IOT
-  category: ECO
+  category: ECOSYSTEM
   title: Test the cloud and back-end API used by the device
   objective: Finds API calls that expose other devices or users.
   steps:
@@ -58,9 +58,9 @@
   - sources/repos/www-project-internet-of-things/tab_seek_and_understand.md
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-ECO-003
+- id: IOT-ECOSYSTEM-003
   sheet: IOT
-  category: ECO
+  category: ECOSYSTEM
   title: Check the companion mobile app and the device for shared trust
   objective: Finds mobile app flows that let a user take control of a device they do not own.
   steps:
@@ -85,9 +85,9 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-ECO-004
+- id: IOT-ECOSYSTEM-004
   sheet: IOT
-  category: ECO
+  category: ECOSYSTEM
   title: Check input validation and output filtering on all device interfaces
   objective: Finds interfaces that act on data without a check of type, length and range.
   steps:
@@ -115,9 +115,9 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-ECO-005
+- id: IOT-ECOSYSTEM-005
   sheet: IOT
-  category: ECO
+  category: ECOSYSTEM
   title: Test command messages for replay and spoofing
   objective: Finds control messages that an attacker can copy and send again.
   steps:

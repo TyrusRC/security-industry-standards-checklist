@@ -1,6 +1,6 @@
-- id: IOT-COMP-001
+- id: IOT-COMPONENT-001
   sheet: IOT
-  category: COMP
+  category: COMPONENT
   title: Make a component list from the firmware and find known vulnerabilities
   objective: Finds old kernels, libraries and daemons in the image.
   steps:
@@ -35,9 +35,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Dependency_Graph_SBOM_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/repos/www-project-internet-of-things/tab_validate_and_test.md
-- id: IOT-COMP-002
+- id: IOT-COMPONENT-002
   sheet: IOT
-  category: COMP
+  category: COMPONENT
   title: Check for unmaintained or unsupported components
   objective: Finds parts that no longer get fixes.
   steps:
@@ -65,9 +65,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-COMP-003
+- id: IOT-COMPONENT-003
   sheet: IOT
-  category: COMP
+  category: COMPONENT
   title: Review the supply chain of hardware and software parts
   objective: Finds untrusted suppliers and changed parts.
   steps:
@@ -100,9 +100,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-COMP-004
+- id: IOT-COMPONENT-004
   sheet: IOT
-  category: COMP
+  category: COMPONENT
   title: Check OS hardening and process privileges on the device
   objective: Finds root-only designs, missing sandbox and weak file rights.
   steps:
@@ -131,9 +131,9 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Product_Design_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-COMP-005
+- id: IOT-COMPONENT-005
   sheet: IOT
-  category: COMP
+  category: COMPONENT
   title: Check the bootloader lock and the secure boot chain
   objective: Finds devices where an attacker can replace the firmware by unlocking the bootloader or skipping the signature check.
   steps:
@@ -168,9 +168,9 @@
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
 
-- id: IOT-COMP-006
+- id: IOT-COMPONENT-006
   sheet: IOT
-  category: COMP
+  category: COMPONENT
   title: Test secure boot chain for version pin and downgrade
   objective: Find devices where secure boot anchors a chain but allows downgrading the bootloader or kernel to a known-vuln version.
   preconditions:

@@ -1,6 +1,6 @@
-- id: IOT-MGMT-001
+- id: IOT-MANAGEMENT-001
   sheet: IOT
-  category: MGMT
+  category: MANAGEMENT
   title: Check the device inventory and the remote management channel
   objective: Finds fleets that have no asset list and unauthenticated remote management.
   steps:
@@ -30,9 +30,9 @@
   - sources/top10s/iot_map.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-MGMT-002
+- id: IOT-MANAGEMENT-002
   sheet: IOT
-  category: MGMT
+  category: MANAGEMENT
   title: Check device monitoring, anomaly alerts and incident response
   objective: Finds fleets where attacks produce no alert.
   steps:
@@ -66,9 +66,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Logging_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-MGMT-003
+- id: IOT-MANAGEMENT-003
   sheet: IOT
-  category: MGMT
+  category: MANAGEMENT
   title: Test secure decommissioning and credential revocation
   objective: Finds retired devices that keep access to the cloud.
   steps:
@@ -98,9 +98,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Key_Management_Cheat_Sheet.md
   - sources/repos/CheatSheetSeries/cheatsheets/Drone_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-MGMT-004
+- id: IOT-MANAGEMENT-004
   sheet: IOT
-  category: MGMT
+  category: MANAGEMENT
   title: Check behaviour of the device when the network or power fails
   objective: Finds devices that fail open or lose their security state.
   steps:

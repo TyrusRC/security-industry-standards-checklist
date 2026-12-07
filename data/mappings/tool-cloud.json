@@ -955,34 +955,34 @@
    "CLD-SRV-003"
   ],
   "prowler:aws:resourceexplorer2_indexes_found": [
-   "CLD-AST-001"
+   "CLD-ASSET-001"
   ],
   "prowler:gcp:iam_cloud_asset_inventory_enabled": [
-   "CLD-AST-001"
+   "CLD-ASSET-001"
   ],
   "prowler:aws:codebuild_project_older_90_days": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ],
   "prowler:aws:ec2_elastic_ip_unassigned": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ],
   "prowler:aws:ec2_instance_stopped_older_than_specific_days": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ],
   "prowler:aws:ec2_networkacl_unused": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ],
   "prowler:aws:ec2_securitygroup_not_used": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ],
   "prowler:aws:lightsail_static_ip_unused": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ],
   "prowler:azure:vm_scaleset_not_empty": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ],
   "prowler:gcp:compute_instance_suspended_without_persistent_disks": [
-   "CLD-AST-003"
+   "CLD-ASSET-003"
   ]
  }
 }

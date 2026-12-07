@@ -1,6 +1,6 @@
-- id: IOT-DEF-001
+- id: IOT-DEFENSE-001
   sheet: IOT
-  category: DEF
+  category: DEFENSE
   title: Review the out-of-box configuration of the device
   objective: Finds insecure defaults such as open services, debug mode and weak encryption.
   steps:
@@ -30,9 +30,9 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Product_Design_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-DEF-002
+- id: IOT-DEFENSE-002
   sheet: IOT
-  category: DEF
+  category: DEFENSE
   title: Check who can change security settings on the device
   objective: Finds devices that do not let operators harden them or that let users weaken them.
   steps:
@@ -60,9 +60,9 @@
   - sources/top10s/iot_map.md
   - sources/repos/CheatSheetSeries/cheatsheets/Secure_Product_Design_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
-- id: IOT-DEF-003
+- id: IOT-DEFENSE-003
   sheet: IOT
-  category: DEF
+  category: DEFENSE
   title: Check that debug interfaces and test features are off in production
   objective: Finds enabled UART consoles, JTAG, test accounts and debug services.
   steps:
@@ -93,9 +93,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/repos/www-project-internet-of-things/tab_validate_and_test.md
-- id: IOT-DEF-004
+- id: IOT-DEFENSE-004
   sheet: IOT
-  category: DEF
+  category: DEFENSE
   title: Test secure boot and image signing
   objective: Finds devices that boot unsigned code.
   steps:
@@ -131,9 +131,9 @@
   - sources/repos/CheatSheetSeries/cheatsheets/Automotive_Security_Cheat_Sheet.md
   - sources/cwe/cwec_latest.xml.zip
   - sources/attack/ics-attack.json
-- id: IOT-DEF-005
+- id: IOT-DEFENSE-005
   sheet: IOT
-  category: DEF
+  category: DEFENSE
   title: Check removable media and autorun behavior
   objective: Finds devices that run or import code from USB or SD cards.
   steps:

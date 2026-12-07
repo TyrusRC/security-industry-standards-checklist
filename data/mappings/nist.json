@@ -7,13 +7,13 @@
    "WEB-SESS-021",
    "K8S-RBAC-009",
    "CLD-IAM-004",
-   "CLD-AST-004",
+   "CLD-ASSET-004",
    "CICD-IAM-002",
    "CICD-IAM-004",
    "CICD-IAM-006",
    "CICD-IAM-007",
    "NET-CRED-001",
-   "IOT-MGMT-003",
+   "IOT-MANAGEMENT-003",
    "NIST-AC-001",
    "NIST-IA-001"
   ],
@@ -76,7 +76,7 @@
    "WEB-AUTHZ-008",
    "WEB-LOG-014",
    "CLD-LOG-004",
-   "IOT-MGMT-002",
+   "IOT-MANAGEMENT-002",
    "NIST-AC-008"
   ],
   "AC-3": [
@@ -226,7 +226,7 @@
    "LLM-AGENCY-003",
    "LLM-AGENT-004",
    "DESK-AUTHZ-002",
-   "IOT-COMP-004",
+   "IOT-COMPONENT-004",
    "NIST-AC-005"
   ],
   "AC-6(1)": [
@@ -296,7 +296,7 @@
    "WEB-AUTHN-005",
    "API-AUTHN-003",
    "NET-CRED-003",
-   "IOT-PWD-003",
+   "IOT-PASSWORD-003",
    "MOB-AUTH-006",
    "WEB-MFA-003",
    "API-GQL-001",
@@ -393,7 +393,7 @@
    "CICD-CFG-004"
   ],
   "AC-17(10)": [
-   "IOT-ECO-005",
+   "IOT-ECOSYSTEM-005",
    "WEB-HTTP-003",
    "LLM-AGENT-020",
    "API-WS-004"
@@ -500,7 +500,7 @@
    "NET-LOG-001",
    "NET-DOS-006",
    "DESK-LOG-004",
-   "IOT-MGMT-002",
+   "IOT-MANAGEMENT-002",
    "API-FLOW-007",
    "WEB-AUTHZ-018",
    "WEB-AUTHN-025",
@@ -651,7 +651,7 @@
    "K8S-AUTH-001"
   ],
   "IA-3": [
-   "IOT-PWD-005",
+   "IOT-PASSWORD-005",
    "WEB-TLS-009",
    "WEB-TLS-011",
    "API-GRPC-001",
@@ -667,7 +667,7 @@
    "WEB-TLS-009",
    "API-GRPC-001",
    "K8S-NET-005",
-   "IOT-PWD-005",
+   "IOT-PASSWORD-005",
    "WEB-TLS-011",
    "CLD-NET-005"
   ],
@@ -702,9 +702,9 @@
    "NET-CRED-001",
    "NET-CRED-002",
    "NET-CRED-005",
-   "IOT-PWD-001",
-   "IOT-PWD-003",
-   "IOT-PWD-004",
+   "IOT-PASSWORD-001",
+   "IOT-PASSWORD-003",
+   "IOT-PASSWORD-004",
    "CICD-CRED-008",
    "K8S-SEC-005",
    "DESK-AUTH-005",
@@ -730,8 +730,8 @@
    "WEB-PWD-013",
    "WEB-CRYPTO-013",
    "NET-CRED-002",
-   "IOT-PWD-003",
-   "IOT-PWD-004",
+   "IOT-PASSWORD-003",
+   "IOT-PASSWORD-004",
    "MOB-AUTH-006",
    "NIST-AC-006"
   ],
@@ -745,7 +745,7 @@
    "API-GRPC-001",
    "K8S-AUTH-004",
    "WEB-TLS-003",
-   "IOT-PWD-005"
+   "IOT-PASSWORD-005"
   ],
   "IA-5(6)": [
    "WEB-PWD-012",
@@ -764,7 +764,7 @@
    "CLD-SEC-004",
    "WEB-JWT-011",
    "WEB-OAUTH-032",
-   "IOT-PWD-004",
+   "IOT-PASSWORD-004",
    "CICD-CRED-011",
    "NIST-IA-001"
   ],
@@ -778,7 +778,7 @@
    "MOB-CRYPTO-005",
    "MOB-STORAGE-009",
    "DESK-DATA-001",
-   "IOT-PWD-002",
+   "IOT-PASSWORD-002",
    "K8S-SEC-001",
    "K8S-SEC-007",
    "CLD-SEC-002",
@@ -955,7 +955,7 @@
    "NET-DOS-004",
    "NET-DOS-005",
    "NET-DOS-006",
-   "CLD-QTA-002",
+   "CLD-QUOTA-002",
    "CLD-NET-006",
    "API-WS-003",
    "API-GRPC-006",
@@ -975,7 +975,7 @@
    "NET-DOS-003",
    "NET-DOS-005",
    "CLD-NET-006",
-   "CLD-QTA-003"
+   "CLD-QUOTA-003"
   ],
   "SC-5(3)": [
    "NET-DOS-006",
@@ -983,10 +983,10 @@
    "CLD-LOG-004"
   ],
   "SC-6": [
-   "CLD-QTA-001",
-   "CLD-QTA-002",
-   "CLD-QTA-003",
-   "CLD-QTA-004",
+   "CLD-QUOTA-001",
+   "CLD-QUOTA-002",
+   "CLD-QUOTA-003",
+   "CLD-QUOTA-004",
    "K8S-WRK-008",
    "K8S-WRK-009",
    "K8S-DKR-004",
@@ -1331,7 +1331,7 @@
    "WEB-ERR-005",
    "K8S-POL-003",
    "LLM-RAG-015",
-   "IOT-MGMT-004",
+   "IOT-MANAGEMENT-004",
    "API-CONS-004",
    "NIST-SC-002"
   ],
@@ -1387,7 +1387,7 @@
    "CICD-TPS-003",
    "CICD-TPS-004",
    "LLM-MCP-007",
-   "IOT-DEF-005"
+   "IOT-DEFENSE-005"
   ],
   "SC-45": [
    "WEB-LOG-003",
@@ -1407,8 +1407,8 @@
    "DESK-DEP-004",
    "IOT-UPDATE-005",
    "IOT-UPDATE-001",
-   "IOT-COMP-001",
-   "IOT-COMP-002",
+   "IOT-COMPONENT-001",
+   "IOT-COMPONENT-002",
    "NET-VULN-001",
    "NET-VULN-004",
    "NET-VULN-007",
@@ -1431,7 +1431,7 @@
    "CICD-VULN-003",
    "K8S-IMG-003",
    "WEB-DEP-003",
-   "IOT-COMP-001"
+   "IOT-COMPONENT-001"
   ],
   "SI-2(3)": [
    "WEB-DEP-001",
@@ -1477,7 +1477,7 @@
    "NET-DISC-003",
    "NET-DISC-010",
    "DESK-LOG-004",
-   "IOT-MGMT-002",
+   "IOT-MANAGEMENT-002",
    "API-FLOW-007",
    "LLM-AGENCY-014",
    "LLM-OUTPUT-011",
@@ -1538,7 +1538,7 @@
    "CICD-ART-006",
    "DESK-CODE-001",
    "DESK-CRYPTO-004",
-   "IOT-DEF-004",
+   "IOT-DEFENSE-004",
    "IOT-UPDATE-001",
    "K8S-IMG-001",
    "WEB-DEP-005",
@@ -1557,12 +1557,12 @@
    "CLD-IAC-003",
    "CICD-ART-006",
    "WEB-DEP-005",
-   "IOT-DEF-004"
+   "IOT-DEFENSE-004"
   ],
   "SI-7(5)": [
    "K8S-IMG-001",
    "IOT-UPDATE-001",
-   "IOT-DEF-004",
+   "IOT-DEFENSE-004",
    "MOB-RESIL-009",
    "CICD-ART-002",
    "NIST-SI-002"
@@ -1584,7 +1584,7 @@
    "DESK-CODE-001",
    "DESK-DEP-003",
    "IOT-UPDATE-001",
-   "IOT-DEF-004",
+   "IOT-DEFENSE-004",
    "K8S-IMG-001",
    "CICD-ART-002",
    "CICD-DEP-004",
@@ -1700,16 +1700,16 @@
    "WEB-DATA-009",
    "PRIV-RET-001",
    "PRIV-RET-002",
-   "CLD-AST-004",
+   "CLD-ASSET-004",
    "LLM-RAG-012"
   ],
   "SI-12(3)": [
    "PRIV-RET-002",
    "PRIV-RET-003",
    "PRIV-RET-004",
-   "IOT-PRIV-002",
-   "IOT-MGMT-003",
-   "CLD-AST-004",
+   "IOT-PRIVACY-002",
+   "IOT-MANAGEMENT-003",
+   "CLD-ASSET-004",
    "LLM-GOV-004",
    "LLM-RAG-012"
   ],
@@ -1743,7 +1743,7 @@
   "SI-17": [
    "WEB-ERR-003",
    "WEB-ERR-004",
-   "IOT-MGMT-004",
+   "IOT-MANAGEMENT-004",
    "IOT-UPDATE-004",
    "K8S-POL-003",
    "LLM-RAG-015",
@@ -1790,8 +1790,8 @@
   ],
   "SA-8(23)": [
    "WEB-CONF-002",
-   "IOT-DEF-001",
-   "IOT-PWD-001",
+   "IOT-DEFENSE-001",
+   "IOT-PASSWORD-001",
    "NET-WIFI-003",
    "K8S-CMP-001",
    "CICD-CFG-003",
@@ -1804,7 +1804,7 @@
    "WEB-ERR-003",
    "WEB-ERR-004",
    "WEB-ERR-005",
-   "IOT-MGMT-004",
+   "IOT-MANAGEMENT-004",
    "IOT-UPDATE-004",
    "CICD-FLOW-009",
    "K8S-POL-003",
@@ -1821,7 +1821,7 @@
    "API-INV-007",
    "LLM-SUPPLY-013",
    "WEB-DEP-002",
-   "IOT-COMP-003",
+   "IOT-COMPONENT-003",
    "LLM-DATA-013"
   ],
   "SA-9(2)": [
@@ -1909,7 +1909,7 @@
    "WEB-INFO-006",
    "WEB-INFO-007",
    "WEB-INFO-008",
-   "CLD-AST-002",
+   "CLD-ASSET-002",
    "K8S-CMP-006",
    "NET-DISC-001",
    "LLM-AGENCY-001"
@@ -1936,7 +1936,7 @@
   ],
   "SA-15(5)": [
    "WEB-CONF-002",
-   "IOT-DEF-003",
+   "IOT-DEFENSE-003",
    "K8S-IMG-004",
    "K8S-WRK-011",
    "LLM-AGENCY-001",
@@ -1961,7 +1961,7 @@
   "SA-22": [
    "WEB-DEP-003",
    "NET-VULN-007",
-   "IOT-COMP-002",
+   "IOT-COMPONENT-002",
    "IOT-UPDATE-005",
    "DESK-DEP-004",
    "MOB-CODE-001",
@@ -1979,7 +1979,7 @@
    "CLD-IAC-003",
    "CLD-CFG-005",
    "API-CONF-009",
-   "IOT-DEF-001",
+   "IOT-DEFENSE-001",
    "WEB-CONF-001",
    "NET-ADM-007",
    "K8S-CMP-006",
@@ -2053,7 +2053,7 @@
    "K8S-RBAC-006",
    "CICD-ART-007",
    "CICD-CFG-006",
-   "IOT-DEF-002"
+   "IOT-DEFENSE-002"
   ],
   "CM-5(1)": [
    "CICD-LOG-002",
@@ -2099,7 +2099,7 @@
    "CLD-CFG-005",
    "CLD-CFG-006",
    "NET-REV-004",
-   "IOT-DEF-001",
+   "IOT-DEFENSE-001",
    "NET-WIFI-003",
    "NET-ADM-007",
    "CLD-IAC-002"
@@ -2140,8 +2140,8 @@
    "NET-SVC-002",
    "NET-SVC-003",
    "IOT-NET-001",
-   "IOT-DEF-003",
-   "IOT-DEF-005",
+   "IOT-DEFENSE-003",
+   "IOT-DEFENSE-005",
    "K8S-DKR-003",
    "K8S-CMP-001",
    "CLD-CFG-003",
@@ -2161,7 +2161,7 @@
    "LLM-AGENCY-001",
    "WEB-CONF-001",
    "K8S-CMP-001",
-   "CLD-AST-003",
+   "CLD-ASSET-003",
    "API-INV-002",
    "IOT-NET-001"
   ],
@@ -2201,9 +2201,9 @@
   ],
   "CM-8": [
    "NET-DISC-001",
-   "CLD-AST-001",
-   "CLD-AST-002",
-   "CLD-AST-003",
+   "CLD-ASSET-001",
+   "CLD-ASSET-002",
+   "CLD-ASSET-003",
    "K8S-CMP-006",
    "CICD-CFG-001",
    "CICD-LOG-001",
@@ -2212,8 +2212,8 @@
    "API-INV-007",
    "WEB-DEP-002",
    "WEB-CRYPTO-002",
-   "IOT-COMP-001",
-   "IOT-MGMT-001",
+   "IOT-COMPONENT-001",
+   "IOT-MANAGEMENT-001",
    "DESK-DEP-001",
    "LLM-SUPPLY-007",
    "WEB-INFO-004",
@@ -2225,13 +2225,13 @@
    "NET-DISC-003",
    "NET-DISC-010",
    "NET-WIFI-001",
-   "CLD-AST-003",
+   "CLD-ASSET-003",
    "API-INV-001",
    "CICD-TPS-001",
    "CICD-DEP-008"
   ],
   "CM-8(7)": [
-   "CLD-AST-001",
+   "CLD-ASSET-001",
    "K8S-CMP-006",
    "CICD-LOG-001",
    "CICD-ART-004",
@@ -2249,7 +2249,7 @@
    "LLM-MCP-007",
    "CICD-TPS-004",
    "CICD-CFG-008",
-   "IOT-DEF-005"
+   "IOT-DEFENSE-005"
   ],
   "CM-11(3)": [
    "CICD-TPS-004",
@@ -2259,8 +2259,8 @@
   ],
   "CM-12": [
    "WEB-DATA-001",
-   "IOT-PRIV-001",
-   "CLD-AST-001",
+   "IOT-PRIVACY-001",
+   "CLD-ASSET-001",
    "PRIV-GOV-001",
    "PRIV-MINIM-001",
    "LLM-GOV-003"
@@ -2274,7 +2274,7 @@
   "CM-14": [
    "DESK-CODE-001",
    "IOT-UPDATE-001",
-   "IOT-DEF-004",
+   "IOT-DEFENSE-004",
    "K8S-IMG-001",
    "CICD-ART-002",
    "DESK-DEP-003",
