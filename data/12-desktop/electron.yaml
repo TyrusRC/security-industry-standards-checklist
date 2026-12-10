@@ -1,0 +1,177 @@
+- id: DESK-ELECTRON-001
+  sheet: DESK
+  category: ELECTRON
+  title: Check that nodeIntegration is disabled in every renderer
+  objective: Finds renderer windows that expose Node APIs to loaded content, including remote content.
+  steps:
+  - Grep the main process code for BrowserWindow and BrowserView webPreferences.
+  - List the nodeIntegration, nodeIntegrationInWorker and nodeIntegrationInSubFrames values for each window.
+  - Load a test page and read process.type and typeof require in the renderer console.
+  - Confirm that remote content cannot create a window with nodeIntegration on.
+  example: 'grep -rn "nodeIntegration\|BrowserWindow\|webPreferences" src/; npx @doyensec/electronegativity -i app/'
+  expected: nodeIntegration and its variants are false in every window. Remote content cannot override the setting.
+  severity: Critical
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-668
+    - CWE-829
+    other:
+    - Electron Security tutorial, Checklist 2
+  sources_read:
+  - sources/extra/electron_security_checklist.md
+- id: DESK-ELECTRON-002
+  sheet: DESK
+  category: ELECTRON
+  title: Check that contextIsolation is enabled
+  objective: Finds preload scripts that share a JavaScript context with the page and let the page reach preload globals.
+  steps:
+  - Read webPreferences for each window and confirm contextIsolation is true.
+  - Read every preload script and confirm the use of contextBridge.exposeInMainWorld.
+  - From the renderer console, try to reach preload variables and Node globals through window.
+  example: 'grep -rn "contextIsolation\|contextBridge" src/; chrome devtools -> typeof require; typeof process'
+  expected: Every window has contextIsolation on. Preload exposes only a vetted API through contextBridge.
+  severity: Critical
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-668
+    other:
+    - Electron Security tutorial, Checklist 3
+  sources_read:
+  - sources/extra/electron_security_checklist.md
+- id: DESK-ELECTRON-003
+  sheet: DESK
+  category: ELECTRON
+  title: Check that the Chromium sandbox is on and webSecurity stays on
+  objective: Finds renderers that run without the sandbox or with webSecurity off, which drops the same-origin policy.
+  steps:
+  - Read webPreferences for sandbox and webSecurity on each window.
+  - Read command-line switches for --no-sandbox and disable-web-security.
+  - Confirm that the built installer does not pass these switches.
+  example: 'grep -rn "sandbox\|webSecurity\|no-sandbox\|disable-web-security" src/; strings <installer> | grep -i no-sandbox'
+  expected: sandbox is true and webSecurity is true on every window. No switch disables the sandbox or SOP.
+  severity: Critical
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-693
+    other:
+    - Electron Security tutorial, Checklist 4 and 5
+  sources_read:
+  - sources/extra/electron_security_checklist.md
+- id: DESK-ELECTRON-004
+  sheet: DESK
+  category: ELECTRON
+  title: Check preload script surface and IPC channel schema validation
+  objective: Finds preload APIs that forward raw ipcRenderer or run arbitrary main-process code on renderer request.
+  steps:
+  - Read every contextBridge.exposeInMainWorld call and list the exported functions.
+  - For each ipcMain.handle and ipcMain.on handler, list the channels and the input schema.
+  - Confirm each handler validates the sender frame with event.senderFrame and the input with a schema.
+  - Send a crafted IPC message from a compromised renderer and make sure the handler rejects it.
+  example: 'grep -rn "exposeInMainWorld\|ipcMain.handle\|ipcMain.on\|senderFrame" src/; node -e "require(''electron'').ipcRenderer.invoke(''<ch>'', {...})"'
+  expected: Preload exports a narrow API. Each IPC channel validates sender and input. Unknown channels are not handled.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA6
+    - DA7
+    cwe:
+    - CWE-20
+    - CWE-862
+    other:
+    - Electron Security tutorial, Checklist 15
+  sources_read:
+  - sources/extra/electron_security_checklist.md
+- id: DESK-ELECTRON-005
+  sheet: DESK
+  category: ELECTRON
+  title: Check navigation and new-window handlers against an allowlist
+  objective: Finds apps that open any URL in a new window or that let the renderer navigate to a chosen origin.
+  steps:
+  - Grep for setWindowOpenHandler, will-navigate and new-window listeners.
+  - Confirm the handlers check the target URL against an allowlist of origins.
+  - Try to open an external URL from a loaded page and look for a new window or in-app navigation.
+  example: 'grep -rn "setWindowOpenHandler\|will-navigate\|new-window" src/; chrome devtools -> window.open("https://evil.example")'
+  expected: Navigation and new windows are allowed only to known origins. Unknown URLs are rejected or opened in the user shell.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-601
+    other:
+    - Electron Security tutorial, Checklist 12 and 13
+  sources_read:
+  - sources/extra/electron_security_checklist.md
+- id: DESK-ELECTRON-006
+  sheet: DESK
+  category: ELECTRON
+  title: Check auto-updater signature verification and update server pinning
+  objective: Finds update flows that trust the server's bytes without checking a signature or the update URL.
+  steps:
+  - Read the autoUpdater or electron-updater configuration.
+  - Confirm the feed URL is HTTPS and pinned to a vendor domain.
+  - Confirm every artifact has a code signature and that the updater refuses an unsigned or wrongly signed build.
+  - Serve a crafted update from a test server and make sure the updater rejects it.
+  example: 'grep -rn "autoUpdater\|electron-updater\|setFeedURL" src/; mitmproxy to swap the update manifest; sigcheck.exe on the downloaded setup'
+  expected: Updates come from a pinned HTTPS URL and are rejected unless signed by the vendor certificate.
+  severity: Critical
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA8
+    cwe:
+    - CWE-494
+    - CWE-345
+    cheatsheet:
+    - Software_Supply_Chain_Security_Cheat_Sheet
+    other:
+    - Electron Security tutorial, Checklist 16
+  sources_read:
+  - sources/extra/electron_security_checklist.md
+- id: DESK-ELECTRON-007
+  sheet: DESK
+  category: ELECTRON
+  title: Check that the remote module and insecure webview options are removed
+  objective: Finds legacy use of the remote module, webview tag or enableRemoteModule that leaks main-process objects to renderers.
+  steps:
+  - Grep for @electron/remote, remote.require, enableRemoteModule and webview tags.
+  - Confirm the remote module is not used, or is restricted with a strict allowlist and contextIsolation.
+  - For every webview tag, confirm webpreferences, allowpopups and partition values.
+  example: 'grep -rn "@electron/remote\|remote.require\|enableRemoteModule\|<webview" src/'
+  expected: No remote module in production code. Webview tags are gone or tightly configured. Legacy APIs are not called.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-668
+    other:
+    - Electron Security tutorial, Checklist 14
+  sources_read:
+  - sources/extra/electron_security_checklist.md

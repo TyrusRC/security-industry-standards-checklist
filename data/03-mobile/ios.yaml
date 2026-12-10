@@ -1,0 +1,266 @@
+- id: MOB-IOS-001
+  sheet: MOB
+  category: IOS
+  title: Check Keychain access group scoping for shared items
+  objective: Finds Keychain items shared with other apps of the team that should stay private to the app.
+  steps:
+  - List every Keychain query in the code and note the kSecAttrAccessGroup value.
+  - Compare each access group with the team identifier prefix and the Keychain Sharing entitlement.
+  - For each shared group, list the apps that read and write items.
+  - Try to read a sensitive item from a sibling app in the same group.
+  example: 'grep -rn "kSecAttrAccessGroup\|kSecAttrSynchronizable" src/; codesign -d --entitlements :- App.app; otool -l App | grep -A2 keychain-access-groups'
+  expected: Only items that are meant to be shared use a group. Secrets stay in the app-only group. No sibling app can read sensitive items.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    mobile_top10:
+    - M2:2024
+    masvs:
+    - MASVS-STORAGE-1
+    cwe:
+    - CWE-359
+    other:
+    - Apple Platform Security Guide, Keychain data protection
+  sources_read:
+  - sources/extra/ios_platform_security.md
+- id: MOB-IOS-002
+  sheet: MOB
+  category: IOS
+  title: Check kSecAttrAccessible level on Keychain items
+  objective: Finds items that stay readable when the device is locked or that sync to iCloud when they should not.
+  steps:
+  - For each Keychain add or update call, list the kSecAttrAccessible constant and the kSecAttrSynchronizable flag.
+  - Mark items that use kSecAttrAccessibleAlways or kSecAttrAccessibleAlwaysThisDeviceOnly.
+  - Mark items where synchronizable is true for secrets that should stay on the device.
+  - Reboot the device and try to read each item before the user unlocks.
+  example: 'grep -rn "kSecAttrAccessible\|kSecAttrSynchronizable" src/; frida-trace -U -f <bundle> -i SecItemAdd -i SecItemCopyMatching'
+  expected: Secrets use WhenUnlockedThisDeviceOnly or WhenPasscodeSetThisDeviceOnly. No secret syncs to iCloud. Items are unreadable before first unlock.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    mobile_top10:
+    - M9:2024
+    masvs:
+    - MASVS-STORAGE-1
+    - MASVS-STORAGE-2
+    cwe:
+    - CWE-312
+    other:
+    - Apple Keychain Services, kSecAttrAccessible values
+  sources_read:
+  - sources/extra/ios_keychain_services.md
+- id: MOB-IOS-003
+  sheet: MOB
+  category: IOS
+  title: Check App Attest and DeviceCheck for client integrity
+  objective: Finds back ends that trust client requests without a hardware-backed proof of app integrity.
+  steps:
+  - Read the client code for DCAppAttestService calls and the attestation flow.
+  - Read the server code for key registration, assertion verification and nonce handling.
+  - Replay an assertion to a different request and make sure the server rejects it.
+  - Try to call the protected endpoint without a valid assertion.
+  example: 'grep -rn "DCAppAttestService\|generateAssertion\|attestKey" src/; curl without App-Attest header; replay a captured assertion with a new nonce'
+  expected: Sensitive endpoints require an App Attest assertion that binds the request to a fresh nonce and a registered key. The server rejects reuse and missing assertions.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    mobile_top10:
+    - M4:2024
+    - M8:2024
+    masvs:
+    - MASVS-RESILIENCE-3
+    cwe:
+    - CWE-345
+    other:
+    - Apple DeviceCheck and App Attest, Establishing your app's integrity
+  sources_read:
+  - sources/extra/ios_app_attest.md
+- id: MOB-IOS-004
+  sheet: MOB
+  category: IOS
+  title: Check Universal Links and apple-app-site-association
+  objective: Finds Universal Links that any app can claim or that point to attacker-controlled hosts.
+  steps:
+  - Fetch the apple-app-site-association file from every domain in the Associated Domains entitlement.
+  - Check that it is served over HTTPS with the correct content type and no redirect.
+  - Check each path pattern and compare it with the deep link handler in the app.
+  - Craft a universal link with a crafted path and open it from Mail or Notes.
+  example: 'curl -I https://target/.well-known/apple-app-site-association; codesign -d --entitlements :- App.app | grep applinks; grep -rn "continueUserActivity\|NSUserActivityTypeBrowsingWeb" src/'
+  expected: AASA is served over HTTPS without redirect. Path patterns are precise. The app validates the incoming NSUserActivity URL before taking action.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    mobile_top10:
+    - M4:2024
+    masvs:
+    - MASVS-PLATFORM-3
+    cwe:
+    - CWE-939
+    other:
+    - Apple Associated Domains, Supporting Universal Links
+  sources_read:
+  - sources/extra/ios_universal_links.md
+- id: MOB-IOS-005
+  sheet: MOB
+  category: IOS
+  title: Check Associated Domains entitlement scope
+  objective: Finds Associated Domains entries that give more trust than needed, such as wildcard web credentials.
+  steps:
+  - Read the Associated Domains entitlement in the app.
+  - List each service (applinks, webcredentials, activitycontinuation, appclips).
+  - For each entry, confirm the domain belongs to the vendor and the service is needed.
+  - Check for wildcard patterns and overly broad webcredentials entries.
+  example: 'codesign -d --entitlements :- App.app; plutil -p App.app/embedded.mobileprovision'
+  expected: Only domains the vendor controls appear. No wildcard webcredentials. Each service has a documented reason.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    masvs:
+    - MASVS-PLATFORM-3
+    cwe:
+    - CWE-1395
+    other:
+    - Apple Associated Domains entitlement reference
+  sources_read:
+  - sources/extra/ios_associated_domains.md
+- id: MOB-IOS-006
+  sheet: MOB
+  category: IOS
+  title: Check custom URL scheme hijacking risk
+  objective: Finds sensitive flows that depend on a custom URL scheme that another app can register.
+  steps:
+  - List every CFBundleURLSchemes entry in Info.plist.
+  - Find every openURL handler in the code and the action it takes.
+  - Install a second app that registers the same scheme on a test device.
+  - Open the URL and check which app receives it and whether the handler takes sensitive action.
+  example: 'plutil -p Info.plist | grep -A3 CFBundleURLSchemes; grep -rn "application:openURL\|scene:openURLContexts" src/'
+  expected: Custom schemes do not carry secrets or auth tokens. Sensitive flows use Universal Links or require a confirmation step after the openURL call.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    mobile_top10:
+    - M4:2024
+    masvs:
+    - MASVS-PLATFORM-3
+    cwe:
+    - CWE-939
+    capec:
+    - CAPEC-593
+  sources_read:
+  - sources/extra/ios_url_schemes.md
+- id: MOB-IOS-007
+  sheet: MOB
+  category: IOS
+  title: Check XPC service authorization and audit token
+  objective: Finds XPC services that take requests from any client without checking the caller.
+  steps:
+  - List every NSXPCListener and xpc_connection_create in the code.
+  - Read the shouldAcceptNewConnection handler and the message handlers.
+  - Make sure each handler checks the audit token with SecCodeCopyGuestWithAttributes or audit_token_to_pid and code requirements.
+  - Try to connect from a test tool with a different code signature.
+  example: 'grep -rn "NSXPCListener\|shouldAcceptNewConnection\|SecCodeCopyGuest\|audit_token" src/; otool -l svc.xpc'
+  expected: Each XPC service checks the caller's code requirements before accepting a message. A tool with a different signature is rejected.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    masvs:
+    - MASVS-PLATFORM-1
+    cwe:
+    - CWE-862
+    other:
+    - Apple XPC Services, Creating XPC Services
+  sources_read:
+  - sources/extra/ios_xpc_services.md
+- id: MOB-IOS-008
+  sheet: MOB
+  category: IOS
+  title: Check App Groups container data exposure
+  objective: Finds data written to a shared App Group that other apps in the group should not read.
+  steps:
+  - Read the com.apple.security.application-groups entitlement.
+  - List every call that reads the container URL for the group.
+  - List files, defaults and Core Data stores that live in the container and classify them.
+  - Make sure sensitive data stays outside the shared container or is encrypted with a key held outside it.
+  example: 'codesign -d --entitlements :- App.app | grep application-groups; grep -rn "containerURLForSecurityApplicationGroupIdentifier\|UserDefaults(suiteName" src/'
+  expected: The shared container holds only data that every member app may read. Secrets live in the app-only container or the Keychain.
+  severity: Medium
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    masvs:
+    - MASVS-STORAGE-1
+    cwe:
+    - CWE-359
+    other:
+    - Apple App Groups entitlement reference
+  sources_read:
+  - sources/extra/ios_app_groups.md
+- id: MOB-IOS-009
+  sheet: MOB
+  category: IOS
+  title: Check Secure Enclave key generation and attestation
+  objective: Finds private keys that live outside the Secure Enclave when they should stay inside, or keys without attestation.
+  steps:
+  - For each SecKeyCreateRandomKey call, check kSecAttrTokenID for kSecAttrTokenIDSecureEnclave.
+  - Check the access control flags for biometryCurrentSet, userPresence or applicationPassword.
+  - For keys that sign server requests, check that the server verifies an attestation statement.
+  - Try to export a Secure Enclave key and make sure the attempt fails.
+  example: 'grep -rn "SecKeyCreateRandomKey\|kSecAttrTokenIDSecureEnclave\|SecAccessControlCreate" src/; openssl verify -CAfile apple_app_attestation_root.pem attest.pem'
+  expected: Signing keys are generated in the Secure Enclave with the right access flags. Server verifies an attestation chain that roots in Apple.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    mobile_top10:
+    - M10:2024
+    masvs:
+    - MASVS-CRYPTO-1
+    - MASVS-CRYPTO-2
+    cwe:
+    - CWE-326
+    other:
+    - Apple Platform Security, Secure Enclave
+  sources_read:
+  - sources/extra/ios_secure_enclave.md
+- id: MOB-IOS-010
+  sheet: MOB
+  category: IOS
+  title: Check LAContext fallback and policy for Face ID and Touch ID
+  objective: Finds local authentication flows that fall back to a device passcode or a hooked callback when the biometric check fails.
+  steps:
+  - Find every LAContext.evaluatePolicy call.
+  - Check which policy is used (deviceOwnerAuthenticationWithBiometrics vs deviceOwnerAuthentication).
+  - Check the handling of LAErrorBiometryLockout, LAErrorUserFallback and LAErrorAuthenticationFailed.
+  - Hook the reply handler and force success, then check whether the protected action runs.
+  example: 'grep -rn "LAContext\|evaluatePolicy\|deviceOwnerAuthentication" src/; frida-trace -U -f <bundle> -m "-[LAContext evaluatePolicy:localizedReason:reply:]"'
+  expected: Sensitive actions use biometry-only policy where allowed, bind the result to a Keychain key operation, and refuse to run on a forced-success callback.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    mobile_top10:
+    - M3:2024
+    masvs:
+    - MASVS-AUTH-2
+    cwe:
+    - CWE-287
+    other:
+    - Apple LocalAuthentication framework reference
+  sources_read:
+  - sources/extra/ios_local_authentication.md

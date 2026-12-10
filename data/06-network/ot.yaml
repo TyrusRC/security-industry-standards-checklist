@@ -1,0 +1,153 @@
+- id: NET-OT-001
+  sheet: NET
+  category: OT
+  title: Check Purdue model zone segmentation between IT and OT
+  objective: Finds flat networks where IT hosts reach control systems without a documented conduit.
+  preconditions:
+  - Written approval from plant operations to scan or probe OT networks.
+  steps:
+  - Collect the network diagram and classify each segment against Purdue levels 0 to 5.
+  - List the conduits between zones and the firewall rules that enforce them.
+  - From a test host in level 3 or above, try to reach a PLC or historian in level 2 or below.
+  - Compare the running rules with the diagram and record gaps.
+  example: 'Diagram review; nmap -sS -Pn -p 102,502,20000,44818,47808 <OT subnet>; show access-list on border firewalls'
+  expected: Each zone has a documented purpose and rules. IT hosts cannot reach control-system ports except through an approved conduit.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-923
+    - CWE-284
+    nist_800_53:
+    - SC-7
+    - AC-4
+    other:
+    - IEC 62443-3-3 SR 5.1 Network segmentation
+    - NIST SP 800-82r3 Guide to OT Security
+  sources_read:
+  - sources/extra/iec_62443.md
+  - sources/extra/nist_800_82r3.md
+- id: NET-OT-002
+  sheet: NET
+  category: OT
+  title: Check Modbus/TCP exposure, function code limits and write ACLs
+  objective: Finds Modbus devices that accept write function codes from any host, or that leak through routers.
+  steps:
+  - List Modbus/TCP endpoints on port 502 inside and outside the OT zone.
+  - For each endpoint, test which function codes answer and which write.
+  - Check the firewall or gateway for a per-function-code ACL and a source-host allowlist.
+  - Record write access that comes from outside the engineering workstation.
+  example: nmap -sU -sS -p 502 --script modbus-discover <range>; mbtget -r3 -a 0 -n 10 <host>; test a function code 6 write from an unauthorised host
+  expected: Only engineering workstations can issue write function codes. Modbus does not cross the IT/OT boundary without a gateway that filters codes.
+  severity: High
+  test_type:
+  - Automated
+  - Manual
+  refs:
+    cwe:
+    - CWE-284
+    - CWE-306
+    other:
+    - Modbus Application Protocol Specification V1.1b3
+    - IEC 62443-4-2 CR 2.1 Authorization enforcement
+  sources_read:
+  - sources/extra/modbus_spec.md
+- id: NET-OT-003
+  sheet: NET
+  category: OT
+  title: Check DNP3 Secure Authentication deployment
+  objective: Finds DNP3 masters and outstations that run without SAv5, so an attacker can inject control commands.
+  steps:
+  - List DNP3 links and the role of each endpoint.
+  - For each link, confirm the use of IEEE 1815 Secure Authentication version 5.
+  - Check key length, update key rotation and the challenge-response configuration.
+  - Try to send a critical function code on a link with authentication off.
+  example: 'Device vendor config export; packet capture on tcp port 20000; vendor-specific DNP3 analyser'
+  expected: Critical control functions are protected by SAv5. Keys are at least the vendor-recommended length and rotate on schedule.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-306
+    - CWE-345
+    other:
+    - IEEE Std 1815-2012 DNP3 Secure Authentication
+    - IEC 62443-4-2 CR 1.5 Authenticator management
+  sources_read:
+  - sources/extra/ieee_1815.md
+- id: NET-OT-004
+  sheet: NET
+  category: OT
+  title: Check IEC 62443 zones and conduits documentation
+  objective: Finds plants without a current zones-and-conduits diagram, so risk analysis depends on memory.
+  steps:
+  - Ask for the IEC 62443-3-2 risk-assessment document.
+  - Compare the listed zones and conduits with the current network and asset inventory.
+  - Read the target Security Level for each zone and the control set that supports it.
+  - Record zones without a current SL-T or without evidence of SL-A achievement.
+  example: Document review against IEC 62443-3-2 Annex A; asset list from CMDB
+  expected: Every production zone has a documented SL-T, a matching control set and a recent review date.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - PM-11
+    - CA-9
+    other:
+    - IEC 62443-3-2 Security risk assessment
+    - IEC 62443-3-3 System security requirements
+  sources_read:
+  - sources/extra/iec_62443.md
+- id: NET-OT-005
+  sheet: NET
+  category: OT
+  title: Check serial-over-IP encapsulation and legacy protocol tunnels
+  objective: Finds serial converters that carry Modbus RTU, HART or DNP3 over IP without authentication or integrity.
+  steps:
+  - List serial-to-Ethernet gateways and the protocols they carry.
+  - For each gateway, read the configuration for TLS, VPN or IPsec options.
+  - Capture traffic between the gateway and the SCADA host and check for cleartext payloads.
+  - Check the management interface for default credentials and firmware version.
+  example: wireshark on port 502/20000/4840; check vendor manual for TLS option; nmap -sV against the gateway management interface
+  expected: Serial-over-IP uses TLS, IPsec or a documented secure tunnel. Management uses current firmware and no default accounts.
+  severity: High
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    cwe:
+    - CWE-319
+    - CWE-798
+    other:
+    - IEC 62443-4-2 CR 4.1 Information confidentiality
+  sources_read:
+  - sources/extra/iec_62443.md
+- id: NET-OT-006
+  sheet: NET
+  category: OT
+  title: Check OT anomaly detection for industrial protocols
+  objective: Finds plants without a passive monitor that alerts on unusual Modbus, DNP3, S7, EtherNet/IP or OPC UA traffic.
+  steps:
+  - Ask for the deployment plan of the OT monitor (for example Claroty, Dragos, Nozomi, SCADAfence, open-source Malcolm).
+  - Confirm the monitor sees every zone that holds a PLC, RTU or HMI.
+  - Trigger a benign test event (function code scan, firmware read) and confirm an alert reaches the SOC.
+  - Review alert tuning and false-positive rate over the last 90 days.
+  example: 'Monitor dashboard review; test scan with nmap --script s7-info -p 102; tune suppression list'
+  expected: Every OT zone is monitored. Benign test events raise alerts and reach the SOC. Tuning is current.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    nist_800_53:
+    - SI-4
+    - IR-5
+    other:
+    - NIST SP 800-82r3 Guide to OT Security, Monitoring
+  sources_read:
+  - sources/extra/nist_800_82r3.md

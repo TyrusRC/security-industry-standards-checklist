@@ -1,0 +1,147 @@
+- id: DESK-WIN-001
+  sheet: DESK
+  category: WIN
+  title: Check that the app runs with AppContainer or low integrity when possible
+  objective: Finds Windows apps that run at medium integrity when a sandbox would fit.
+  steps:
+  - Open Process Explorer on the running app and read the Integrity Level column.
+  - For packaged apps, read the manifest for appcontainer capabilities.
+  - For legacy apps, check if the main process creates child processes at low integrity for parsing untrusted content.
+  example: 'Process Explorer -> Process -> Properties -> Security; Get-AppxPackage <name> | select Capabilities'
+  expected: The process runs in AppContainer or low integrity. Parsers for untrusted content run in a lower-privilege child.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-250
+    other:
+    - Microsoft AppContainer isolation documentation
+  sources_read:
+  - sources/extra/windows_appcontainer.md
+- id: DESK-WIN-002
+  sheet: DESK
+  category: WIN
+  title: Check MOTW handling and SmartScreen reputation
+  objective: Finds installers that strip the Mark-of-the-Web, which skips SmartScreen on first run.
+  steps:
+  - Download the installer from a browser and confirm the Zone.Identifier stream exists.
+  - Install the app and confirm the MOTW stays until the user runs it.
+  - Record the SmartScreen prompt on a fresh user.
+  example: Get-Item .\setup.exe -Stream Zone.Identifier; sigcheck.exe -q -mp setup.exe
+  expected: The installer keeps the MOTW. SmartScreen shows a known-publisher prompt rather than a warning.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    desktop_top10:
+    - DA8
+    cwe:
+    - CWE-345
+    other:
+    - Microsoft Mark-of-the-Web and SmartScreen reference
+  sources_read:
+  - sources/extra/windows_motw_smartscreen.md
+- id: DESK-WIN-003
+  sheet: DESK
+  category: WIN
+  title: Check Authenticode signature, timestamp and EV certificate use
+  objective: Finds unsigned or expired-timestamp binaries that break trust or future install.
+  steps:
+  - Run sigcheck.exe on every shipped binary and DLL.
+  - Check the signature algorithm, the chain and the counter-signature timestamp.
+  - Confirm the vendor uses a current code-signing certificate and, where needed, an EV certificate.
+  example: sigcheck.exe -u -e -s "C:\Program Files\Vendor"; Get-AuthenticodeSignature .\setup.exe | fl *
+  expected: Every binary is signed with a valid certificate and a timestamp. No binary ships with a broken or missing signature.
+  severity: High
+  test_type:
+  - Automated
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA8
+    cwe:
+    - CWE-345
+    - CWE-494
+    cheatsheet:
+    - Software_Supply_Chain_Security_Cheat_Sheet
+    other:
+    - Microsoft Authenticode reference
+  sources_read:
+  - sources/extra/windows_authenticode.md
+- id: DESK-WIN-004
+  sheet: DESK
+  category: WIN
+  title: Check safe DLL search path and absence of side-by-side hijack paths
+  objective: Finds apps that load DLLs from writable or user-controlled locations.
+  steps:
+  - Run a DLL search with Process Monitor and record the paths probed for each DLL.
+  - Check for calls to SetDllDirectory, LoadLibrary with a bare name, and the SafeDllSearchMode registry value.
+  - Check manifest for safe search behaviour and for application-local manifests that force a side-by-side version.
+  example: Procmon -> Filter -> Result is NAME NOT FOUND, Path ends with .dll; dumpbin /headers app.exe | findstr Safe
+  expected: DLLs load only from protected directories. No current-directory or user-writable path appears in the search.
+  severity: High
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-427
+    - CWE-114
+    other:
+    - Microsoft Dynamic-Link Library Security reference
+  sources_read:
+  - sources/extra/windows_dll_search.md
+- id: DESK-WIN-005
+  sheet: DESK
+  category: WIN
+  title: Check mitigation policy flags (CFG, CET, ASLR, DEP, ACG)
+  objective: Finds binaries built without current exploit mitigations.
+  steps:
+  - Run WinCheckSec or BinSkim against every binary.
+  - Confirm each of /GUARD:CF, /CETCOMPAT, /DYNAMICBASE, /HIGHENTROPYVA, /NXCOMPAT and ACG is set.
+  - For the running process, read ProcessMitigationPolicy for the same flags.
+  example: BinSkim.exe analyze "C:\Program Files\Vendor\*.exe,*.dll"; Get-ProcessMitigation -Id <pid>
+  expected: Every binary and the running process use the current set of mitigations. No shipped binary turns a mitigation off.
+  severity: High
+  test_type:
+  - Automated
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-693
+    other:
+    - Microsoft Exploit Protection and Process Mitigation Policies
+  sources_read:
+  - sources/extra/windows_mitigations.md
+- id: DESK-WIN-006
+  sheet: DESK
+  category: WIN
+  title: Check the app manifest for Smart App Control compatibility
+  objective: Finds manifests that block Smart App Control from allowing the app without a prompt.
+  steps:
+  - Read the signed MSIX or application manifest.
+  - Confirm the signature and timestamp are valid and the publisher is on the Microsoft reputation list.
+  - Run the app on a machine with Smart App Control enabled and record the behaviour.
+  example: Get-AppLockerFileInformation .\setup.exe | Test-AppLockerPolicy; Check Settings -> Privacy and security -> Smart App Control
+  expected: Smart App Control accepts the signed app or returns a known-publisher result. The manifest does not drop required fields.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA8
+    cwe:
+    - CWE-345
+    other:
+    - Microsoft Smart App Control documentation
+  sources_read:
+  - sources/extra/windows_smart_app_control.md

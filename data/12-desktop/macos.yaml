@@ -1,0 +1,144 @@
+- id: DESK-MACOS-001
+  sheet: DESK
+  category: MACOS
+  title: Check that the hardened runtime is enabled on the app bundle
+  objective: Finds macOS apps built without the hardened runtime, which keeps library injection and dyld tricks open.
+  steps:
+  - Run codesign display on the app bundle and check the CodeDirectory flags for the runtime bit.
+  - Read the build settings and the signing script.
+  - Confirm no CI step strips the flag at re-sign time.
+  example: codesign -dvv App.app 2>&1 | grep -E 'runtime|flags'
+  expected: The app ships with the hardened runtime flag set. CI does not re-sign without it.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA8
+    cwe:
+    - CWE-693
+    other:
+    - Apple Hardened Runtime reference
+  sources_read:
+  - sources/extra/macos_hardened_runtime.md
+- id: DESK-MACOS-002
+  sheet: DESK
+  category: MACOS
+  title: Check notarization and that the notarization ticket is stapled
+  objective: Finds releases that users would see as untrusted when Gatekeeper calls Apple, or that fail offline.
+  steps:
+  - Run spctl assess on the downloaded app.
+  - Run stapler validate on the app and the disk image.
+  - Check the CI job for a notarize and a staple step.
+  example: spctl --assess -vv App.app; xcrun stapler validate App.app
+  expected: The app is notarized and the ticket is stapled. Gatekeeper accepts it online and offline.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA8
+    cwe:
+    - CWE-494
+    - CWE-345
+    other:
+    - Apple notarization developer documentation
+  sources_read:
+  - sources/extra/macos_notarization.md
+- id: DESK-MACOS-003
+  sheet: DESK
+  category: MACOS
+  title: Check entitlements for least privilege
+  objective: Finds apps that keep com.apple.security entitlements that the feature set does not need.
+  steps:
+  - Dump the entitlements of the signed app.
+  - Match each entitlement to a feature the app ships.
+  - List entitlements that grant disable-library-validation, allow-unsigned-executable-memory, get-task-allow, or disable-executable-page-protection.
+  - Remove unused entitlements and re-sign.
+  example: codesign -d --entitlements :- App.app
+  expected: The app holds only the entitlements it uses. No debug or protection-disabling entitlements ship to users.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-250
+    other:
+    - Apple entitlements reference
+  sources_read:
+  - sources/extra/macos_entitlements.md
+- id: DESK-MACOS-004
+  sheet: DESK
+  category: MACOS
+  title: Check App Sandbox state for sandbox-eligible apps
+  objective: Finds apps that should run in the App Sandbox but ship without it.
+  steps:
+  - Check the com.apple.security.app-sandbox entitlement.
+  - List the temporary exceptions (com.apple.security.temporary-exception.*) and justify each.
+  - For Mac App Store builds, confirm the sandbox is on.
+  example: codesign -d --entitlements :- App.app | grep sandbox
+  expected: The app runs in the App Sandbox. Temporary exceptions are documented and reviewed every release.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-250
+    other:
+    - Apple App Sandbox design guide
+  sources_read:
+  - sources/extra/macos_app_sandbox.md
+- id: DESK-MACOS-005
+  sheet: DESK
+  category: MACOS
+  title: Check library validation and disable-library-validation absence
+  objective: Finds apps that load unsigned or third-party-signed libraries at run time.
+  steps:
+  - Confirm the hardened runtime flag enables library validation.
+  - Confirm the app does not hold com.apple.security.cs.disable-library-validation.
+  - Try to inject a dylib with DYLD_INSERT_LIBRARIES and confirm the loader rejects it.
+  example: DYLD_INSERT_LIBRARIES=/tmp/evil.dylib ./App.app/Contents/MacOS/App; otool -l App | grep LC_LOAD_DYLIB
+  expected: The loader refuses unsigned or non-vendor libraries. DYLD_INSERT_LIBRARIES is ignored.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA6
+    cwe:
+    - CWE-427
+    - CWE-114
+    other:
+    - Apple library validation reference
+  sources_read:
+  - sources/extra/macos_library_validation.md
+- id: DESK-MACOS-006
+  sheet: DESK
+  category: MACOS
+  title: Check Gatekeeper and quarantine behaviour on first launch
+  objective: Finds installers or app images that remove the quarantine attribute, which skips Gatekeeper.
+  steps:
+  - Download the official distribution and check for the com.apple.quarantine attribute.
+  - Check install scripts for xattr -d com.apple.quarantine usage.
+  - Launch the app on a clean account and record the Gatekeeper dialog.
+  example: xattr -l App.app; grep -r "com.apple.quarantine" installer/
+  expected: The quarantine attribute stays on the downloaded bundle. Gatekeeper checks the signature and notarization on first launch.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    desktop_top10:
+    - DA8
+    cwe:
+    - CWE-345
+    other:
+    - Apple Gatekeeper reference
+  sources_read:
+  - sources/extra/macos_gatekeeper.md

@@ -28,3 +28,89 @@
     - CWE-757
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.md
+- id: WEB-PQC-002
+  sheet: WEB
+  category: PQC
+  title: Build a post-quantum migration inventory of TLS endpoints and signing keys
+  objective: Finds crypto assets with no migration owner, so the move to post-quantum stalls.
+  steps:
+  - List every public and internal TLS endpoint, mTLS pair and code-signing key.
+  - For each item, record the algorithm, key size, certificate authority, expiry and the owner.
+  - Mark items that still use classical-only algorithms and set a target migration date.
+  - Confirm the inventory is refreshed at least every quarter.
+  example: 'nmap -sV --script ssl-enum-ciphers -p 443 <range>; openssl crl2pkcs7 | openssl pkcs7 -print_certs; internal PKI export'
+  expected: A current inventory lists every crypto asset with owner, algorithm and migration target. Items with no owner are tracked as debt.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cheatsheet:
+    - Post_Quantum_Cryptography_Cheat_Sheet
+    cwe:
+    - CWE-326
+    - CWE-1395
+    nist_800_53:
+    - SA-9
+    - SC-13
+    other:
+    - NIST IR 8547 Transition to Post-Quantum Cryptographic Standards
+    - NCSC Next steps in preparing for post-quantum cryptography
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.md
+- id: WEB-PQC-003
+  sheet: WEB
+  category: PQC
+  title: Observe hybrid key exchange X25519MLKEM768 on selected endpoints
+  objective: Finds endpoints that advertise hybrid key exchange but never negotiate it with a current client.
+  steps:
+  - Pick endpoints that were tagged as PQ-capable in the migration plan.
+  - Connect from a client that offers X25519MLKEM768 and record the negotiated group.
+  - Connect from a client that offers only the hybrid group and confirm the handshake succeeds.
+  - Compare the result across the perimeter, the gateway and the back end.
+  example: openssl s_client -groups X25519MLKEM768 -connect target:443 -brief; curl --curves X25519MLKEM768 https://target
+  expected: Target endpoints negotiate the hybrid group when the client offers it. The handshake completes without a classical fallback that was not approved.
+  severity: Medium
+  test_type:
+  - Automated
+  - Manual
+  refs:
+    cheatsheet:
+    - Post_Quantum_Cryptography_Cheat_Sheet
+    cwe:
+    - CWE-327
+    other:
+    - IETF draft-kwiatkowski-tls-ecdhe-mlkem for hybrid key exchange
+    - Cloudflare post-quantum TLS deployment notes
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.md
+- id: WEB-PQC-004
+  sheet: WEB
+  category: PQC
+  title: Rehearse crypto-agility by swapping an algorithm in a staging path
+  objective: Finds libraries and configs that hard-code one algorithm, so a future swap would need code change under pressure.
+  steps:
+  - Pick a staging service that handles TLS, JWT or signed payloads.
+  - Swap one algorithm (for example Ed25519 to ML-DSA-65 for signatures, or RSA to hybrid KEX for transport).
+  - Run the service through its tests and record every component that needed code change rather than config.
+  - Capture time-to-swap, blocked dependencies and rollback steps.
+  example: 'Keystore config swap; openssl req -newkey mldsa65 ... (openssl 3.4+); service test suite run'
+  expected: The swap completes with a bounded code change. Hard-coded algorithms are logged as debt with an owner and a target fix.
+  severity: Medium
+  test_type:
+  - Manual
+  - Code Review
+  refs:
+    cheatsheet:
+    - Post_Quantum_Cryptography_Cheat_Sheet
+    cwe:
+    - CWE-757
+    - CWE-326
+    nist_800_53:
+    - SA-15
+    - SC-13
+    other:
+    - NIST SP 1800-38 Migration to Post-Quantum Cryptography
+    - ENISA Post-Quantum Cryptography integration study
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.md

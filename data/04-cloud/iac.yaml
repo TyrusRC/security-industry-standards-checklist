@@ -169,3 +169,159 @@
   sources_read:
   - sources/repos/prowler/prowler/providers/aws/services/cloudformation/cloudformation_stacks_termination_protection_enabled/cloudformation_stacks_termination_protection_enabled.metadata.json
   - sources/repos/SecurityBenchmarks/Microsoft Cloud Security Benchmark/Microsoft_cloud_security_benchmark_v1.xlsx
+- id: CLD-IAC-006
+  sheet: CLD
+  category: IAC
+  title: Check Terraform state files for secrets and overbroad access
+  objective: Finds state files that hold cleartext credentials or that any engineer can read.
+  steps:
+  - List every Terraform backend and the state file location.
+  - Read the access policy of each backend (bucket policy, workspace role).
+  - Pull a copy of each state and scan for strings that match secret patterns.
+  - Confirm state is encrypted at rest and that the bucket blocks public and cross-account reads.
+  example: terraform state pull | gitleaks detect --no-git -s -; aws s3api get-bucket-policy --bucket <state-bucket>; tfsec --config-file tfsec.yml
+  expected: State is encrypted and readable only by the pipeline role and named engineers. State does not carry long-lived secrets.
+  severity: High
+  test_type:
+  - Automated
+  - Config Review
+  refs:
+    cloud_native_top10:
+    - CNAS-5
+    cheatsheet:
+    - Infrastructure_as_Code_Security_Cheat_Sheet
+    - Secrets_Management_Cheat_Sheet
+    cwe:
+    - CWE-200
+    - CWE-312
+    nist_800_53:
+    - SC-28
+    - AC-6
+    other:
+    - HashiCorp Terraform state best practices
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.md
+- id: CLD-IAC-007
+  sheet: CLD
+  category: IAC
+  title: Check IaC policy-pack coverage across Checkov, tfsec and Trivy
+  objective: Finds pipelines that scan IaC with one tool that misses rules the others catch.
+  steps:
+  - Read the CI job that scans Terraform, Bicep, CloudFormation or Pulumi.
+  - List the scanners in use and the rule packs each one runs.
+  - Run Checkov, tfsec and Trivy config against a known-bad sample and compare the findings.
+  - Record gaps between the vendor baseline, the CIS Benchmark and the pipeline ruleset.
+  example: checkov -d infra/ --quiet; tfsec infra/ --soft-fail=false; trivy config infra/
+  expected: At least two scanners run on every merge. Rulesets cover the vendor baseline and the CIS benchmark. Gaps are logged and tracked.
+  severity: Medium
+  test_type:
+  - Automated
+  - Config Review
+  refs:
+    cloud_native_top10:
+    - CNAS-4
+    cheatsheet:
+    - Infrastructure_as_Code_Security_Cheat_Sheet
+    cwe:
+    - CWE-1188
+    nist_800_53:
+    - CM-6
+    - CM-7
+    other:
+    - CIS AWS Foundations Benchmark
+    - CIS Azure Foundations Benchmark
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.md
+- id: CLD-IAC-008
+  sheet: CLD
+  category: IAC
+  title: Check policy-as-code evidence with OPA, Sentinel or Conftest
+  objective: Finds pipelines without a merge-blocking policy engine, so manual review becomes the only gate.
+  steps:
+  - Read the policy engine in use (Rego, Sentinel or Conftest) and the location of the policies.
+  - List policies that block noncompliant resources at plan or apply time.
+  - Attempt to merge a change that violates a policy and record the pipeline result.
+  - Confirm policy exceptions require a documented approval.
+  example: conftest test --policy policy/ plan.json; opa eval -d policy/ -i input.json "data.terraform.deny"
+  expected: Policy as code blocks noncompliant plans at merge time. Exceptions are approved and expire.
+  severity: High
+  test_type:
+  - Automated
+  - Config Review
+  refs:
+    cloud_native_top10:
+    - CNAS-4
+    cheatsheet:
+    - Infrastructure_as_Code_Security_Cheat_Sheet
+    cwe:
+    - CWE-284
+    nist_800_53:
+    - CM-3
+    - CM-6
+    other:
+    - CNCF Open Policy Agent documentation
+    - HashiCorp Sentinel policy framework
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.md
+- id: CLD-IAC-009
+  sheet: CLD
+  category: IAC
+  title: Check drift detection between IaC and live cloud state
+  objective: Finds live infrastructure that no longer matches the committed code, so the review trail is incomplete.
+  steps:
+  - Run terraform plan or driftctl against production and record resources that drift.
+  - Review alerts that fire when drift appears.
+  - For each drifted resource, confirm an approved change exists.
+  - Reconcile drift in code and re-apply.
+  example: terraform plan -detailed-exitcode; driftctl scan --from tfstate://state.tfstate; az deployment group what-if
+  expected: Drift is rare, alerted and resolved. Each drifted resource maps to an approved change ticket.
+  severity: Medium
+  test_type:
+  - Automated
+  - Config Review
+  refs:
+    cloud_native_top10:
+    - CNAS-4
+    cheatsheet:
+    - Infrastructure_as_Code_Security_Cheat_Sheet
+    cwe:
+    - CWE-710
+    nist_800_53:
+    - CM-3
+    - CM-8
+    other:
+    - CNCF driftctl project documentation
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.md
+- id: CLD-IAC-010
+  sheet: CLD
+  category: IAC
+  title: Check module provenance, version pinning and registry signing
+  objective: Finds pipelines that pull Terraform, Bicep or Pulumi modules from unknown sources or without a pinned version.
+  steps:
+  - List every module source and version in the IaC code.
+  - Confirm each source is an internal registry, a vendor-approved registry or a pinned Git tag with a known fingerprint.
+  - Confirm the registry verifies the module signature and the publisher identity.
+  - Attempt to pull an unsigned or unpinned module and confirm the pipeline rejects it.
+  example: grep -R "source = " infra/ | grep -v "version"; terraform providers mirror -platform=... ./mirror; cosign verify-blob module.tar.gz
+  expected: Modules come from approved registries with pinned versions and verified signatures. Unpinned or unsigned modules are blocked.
+  severity: High
+  test_type:
+  - Automated
+  - Config Review
+  refs:
+    cloud_native_top10:
+    - CNAS-5
+    cheatsheet:
+    - Software_Supply_Chain_Security_Cheat_Sheet
+    cwe:
+    - CWE-494
+    - CWE-1357
+    nist_800_53:
+    - SR-3
+    - SR-4
+    other:
+    - SLSA v1.0 build and source levels
+    - Sigstore cosign verification documentation
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.md

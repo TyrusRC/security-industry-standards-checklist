@@ -1,0 +1,147 @@
+- id: IOT-OT-001
+  sheet: IOT
+  category: OT
+  title: Check automotive cybersecurity management system against UNECE R155 and ISO 21434
+  objective: Finds vehicle programmes without an approved CSMS or without TARA evidence for each ECU.
+  steps:
+  - Ask for the CSMS certificate issued under UN R155 and the scope statement.
+  - Read the TARA (threat analysis and risk assessment) coverage per vehicle platform and per ECU.
+  - Confirm supplier contracts carry ISO 21434 obligations and incident reporting duties.
+  - Review post-production monitoring, vulnerability handling and OTA update records.
+  example: Document review against UN R155 Annex 5 Table A1 and ISO 21434 clause 8-15
+  expected: A current CSMS certificate exists. Every in-scope ECU has a TARA with reviewed residual risks and a post-production plan.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    nist_800_53:
+    - PM-11
+    - SR-3
+    other:
+    - UNECE R155 Cyber security and CSMS
+    - ISO/SAE 21434 Road vehicles cybersecurity engineering
+  sources_read:
+  - sources/extra/unece_r155.md
+  - sources/extra/iso_21434.md
+- id: IOT-OT-002
+  sheet: IOT
+  category: OT
+  title: Check medical device lifecycle against IEC 62304 and FDA premarket guidance
+  objective: Finds medical software without a current risk file, an SBOM or a vulnerability-handling process.
+  steps:
+  - Read the IEC 62304 software safety classification (A, B or C) and the files that support it.
+  - Confirm a current SBOM in SPDX or CycloneDX exists and is shared with operators.
+  - Review the vulnerability-handling plan and the mean time to publish advisories.
+  - Compare the submission with the FDA premarket cybersecurity guidance (2023).
+  example: Document review; SBOM parse (cyclonedx-cli validate); CSAF or coordinated-disclosure page check
+  expected: Safety class is justified. A current SBOM is shared. Vulnerability handling meets premarket and postmarket requirements.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    cheatsheet:
+    - Dependency_Graph_SBOM_Cheat_Sheet
+    cwe:
+    - CWE-1395
+    other:
+    - IEC 62304 Medical device software, software life cycle processes
+    - FDA Premarket Submissions for Management of Cybersecurity in Medical Devices (2023)
+  sources_read:
+  - sources/extra/iec_62304.md
+  - sources/extra/fda_premarket_cyber.md
+- id: IOT-OT-003
+  sheet: IOT
+  category: OT
+  title: Check LoRaWAN join procedure and key management
+  objective: Finds deployments that use ABP with static keys or that leak the join-server root keys.
+  steps:
+  - List devices and their activation mode (OTAA or ABP).
+  - For OTAA, read the AppKey storage on the device and the join-server configuration.
+  - For ABP, record the number of devices that share NwkSKey or AppSKey values.
+  - Observe the join accept exchange and check the DevNonce replay window.
+  example: 'Join-server configuration review; packet capture with sniffer or gateway pcap; vendor key-storage documentation'
+  expected: OTAA is used where possible with unique AppKeys. ABP devices have unique session keys and documented rotation. DevNonce replays are rejected.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-326
+    - CWE-294
+    other:
+    - LoRa Alliance LoRaWAN Specification L2 1.0.4
+    - LoRa Alliance LoRaWAN Backend Interfaces 1.0 security notes
+  sources_read:
+  - sources/extra/lorawan_spec.md
+- id: IOT-OT-004
+  sheet: IOT
+  category: OT
+  title: Check Matter commissioning and device attestation certificates
+  objective: Finds Matter devices that accept commissioning without a valid Device Attestation Certificate chain.
+  steps:
+  - Read the device data sheet for the certified vendor ID and product ID.
+  - Trigger a factory reset and start commissioning with chip-tool.
+  - Capture the attestation and confirm a valid DAC chain up to the Matter PAI and PAA.
+  - Try to commission with a self-signed DAC and confirm the commissioner rejects it.
+  example: chip-tool pairing ble-wifi 1234 <ssid> <psk> <setup_code> <discriminator>; wireshark Matter dissector
+  expected: Commissioning succeeds only for a device with a valid DAC chain. Self-signed or wrong-vendor DACs are rejected.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    cwe:
+    - CWE-295
+    - CWE-345
+    other:
+    - CSA Matter Specification 1.3 Chapter 6 Commissioning
+    - CSA Matter Certification Declaration reference
+  sources_read:
+  - sources/extra/matter_spec.md
+- id: IOT-OT-005
+  sheet: IOT
+  category: OT
+  title: Check Z-Wave S2 secure pairing and inclusion mode
+  objective: Finds Z-Wave networks that accept S0 or unauthenticated inclusion for devices that support S2.
+  steps:
+  - List included devices and the Security Class used (S0, S2 Unauthenticated, S2 Authenticated, S2 Access Control).
+  - For each S2-capable device, confirm the pairing used Authenticated or Access Control with a DSK check.
+  - Try to include a test node with S0 to a controller configured for S2 only and confirm failure.
+  example: 'Controller UI inventory; Z/IP Gateway log; vendor sniffer (Z-Wave Zniffer)'
+  expected: S2-capable devices are paired with Authenticated or Access Control class. S0 is used only for legacy devices and is flagged.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-294
+    - CWE-326
+    other:
+    - Z-Wave Alliance Security 2 Command Class specification
+  sources_read:
+  - sources/extra/zwave_s2.md
+- id: IOT-OT-006
+  sheet: IOT
+  category: OT
+  title: Check Thread network credential hygiene and commissioning roles
+  objective: Finds Thread networks where the network key leaks or where any device can take the commissioner role.
+  steps:
+  - Read the Thread Border Router configuration and confirm a strong network name and PSKc.
+  - Confirm commissioning uses the External Commissioner flow with a vetted mobile app.
+  - Rotate the network key and confirm every device roams without a reset.
+  - Audit who holds the Thread Credentials pairing code and where it is stored.
+  example: OpenThread Border Router dashboard; ot-ctl state; vendor commissioner app logs
+  expected: Credentials are strong and stored in a protected location. External commissioning is limited to approved operators. Key rotation works without a service break.
+  severity: Medium
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    cwe:
+    - CWE-798
+    - CWE-326
+    other:
+    - Thread Group Thread 1.3.0 specification, Commissioning
+  sources_read:
+  - sources/extra/thread_spec.md
