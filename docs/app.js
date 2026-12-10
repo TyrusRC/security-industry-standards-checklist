@@ -20,24 +20,25 @@ function checkbox(name,count,checked,on){
   c.addEventListener("change",function(){on(c.checked)});
   l.appendChild(c);l.appendChild(el("span",null,name));if(count!=null)l.appendChild(el("span","n",String(count)));
   l._cb=c;return l}
-var domainBoxes={},stdBoxes={},sevBoxes={};
+var domainBoxes={},stdBoxes={},sevBoxes={},stdDomains={};
 function build(){
   var cnt={},scnt={};
-  tests.forEach(function(t){cnt[t.sheet]=(cnt[t.sheet]||0)+1;t.std.forEach(function(s){scnt[s]=(scnt[s]||0)+1})});
-  DOMAINS.forEach(function(d){if(!cnt[d])return;var b=checkbox(d,cnt[d],true,function(v){v?sel.domains.add(d):sel.domains.delete(d);render()});domainBoxes[d]=b;$("domains").appendChild(b);sel.domains.add(d)});
-  Object.keys(scnt).sort().forEach(function(s){var b=checkbox(s,scnt[s],false,function(v){v?sel.std.add(s):sel.std.delete(s);render()});stdBoxes[s]=b;$("standards").appendChild(b)});
+  tests.forEach(function(t){cnt[t.sheet]=(cnt[t.sheet]||0)+1;t.std.forEach(function(s){scnt[s]=(scnt[s]||0)+1;(stdDomains[s]=stdDomains[s]||new Set()).add(t.sheet)})});
+  DOMAINS.forEach(function(d){if(!cnt[d])return;var b=checkbox(d,cnt[d],true,function(v){v?sel.domains.add(d):sel.domains.delete(d);clearPresetActive();render()});domainBoxes[d]=b;$("domains").appendChild(b);sel.domains.add(d)});
+  Object.keys(scnt).sort().forEach(function(s){var b=checkbox(s,scnt[s],false,function(v){if(v){sel.std.add(s);(stdDomains[s]||new Set()).forEach(function(d){if(domainBoxes[d]){sel.domains.add(d);domainBoxes[d]._cb.checked=true}})}else{sel.std.delete(s)}clearPresetActive();render()});stdBoxes[s]=b;$("standards").appendChild(b)});
   SEVS.forEach(function(s){var b=checkbox(s,null,true,function(v){v?sel.sev.add(s):sel.sev.delete(s);render()});sevBoxes[s]=b;$("sevs").appendChild(b);sel.sev.add(s)});
   PRESETS.forEach(function(p,i){var b=el("button","preset",p.n);b.type="button";if(p.disabled){b.disabled=true;b.title=p.title}else{b.setAttribute("aria-pressed","false");b.addEventListener("click",function(){applyPreset(i)})}$("presets").appendChild(b);p._b=b;if(p.disabled&&p.title)$("presets").appendChild(el("p","planned-note",p.title))});
-  $("dAll").onclick=function(){setDomains(Object.keys(domainBoxes))};
-  $("dNone").onclick=function(){setDomains([])};
-  $("sAll").onclick=function(){setStd(Object.keys(stdBoxes))};
-  $("sNone").onclick=function(){setStd([])};
+  $("dAll").onclick=function(){clearPresetActive();setDomains(Object.keys(domainBoxes))};
+  $("dNone").onclick=function(){clearPresetActive();setDomains([])};
+  $("sAll").onclick=function(){clearPresetActive();setStd(Object.keys(stdBoxes))};
+  $("sNone").onclick=function(){clearPresetActive();setStd([])};
   $("q").addEventListener("input",render);
   $("dlXlsx").onclick=function(){dl("xlsx")};$("dlCsv").onclick=function(){dl("csv")};$("dlMd").onclick=function(){dl("md")};
   render();
 }
 function setDomains(a){sel.domains=new Set(a);Object.keys(domainBoxes).forEach(function(d){domainBoxes[d]._cb.checked=sel.domains.has(d)});render()}
-function setStd(a){sel.std=new Set(a);Object.keys(stdBoxes).forEach(function(s){stdBoxes[s]._cb.checked=sel.std.has(s)});render()}
+function setStd(a){sel.std=new Set(a);Object.keys(stdBoxes).forEach(function(s){stdBoxes[s]._cb.checked=sel.std.has(s)});sel.std.forEach(function(s){(stdDomains[s]||new Set()).forEach(function(d){if(domainBoxes[d]){sel.domains.add(d);domainBoxes[d]._cb.checked=true}})});render()}
+function clearPresetActive(){PRESETS.forEach(function(x){if(x._b){x._b.classList.remove("active");if(!x.disabled)x._b.setAttribute("aria-pressed","false")}})}
 function applyPreset(i){var p=PRESETS[i];PRESETS.forEach(function(x){x._b.classList.remove("active");if(!x.disabled)x._b.setAttribute("aria-pressed","false")});p._b.classList.add("active");p._b.setAttribute("aria-pressed","true");
   sel.domains=new Set(p.d.filter(function(d){return domainBoxes[d]}));Object.keys(domainBoxes).forEach(function(d){domainBoxes[d]._cb.checked=sel.domains.has(d)});setStd(p.s)}
 function filtered(){
