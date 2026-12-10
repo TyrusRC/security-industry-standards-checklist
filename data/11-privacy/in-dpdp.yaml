@@ -1,0 +1,122 @@
+- id: PRIV-DPDP-001
+  sheet: PRIV
+  category: DPDP
+  title: Check the consent notice is offered in the listed languages
+  objective: Finds collection flows that show the notice in English only, outside the languages of the Eighth Schedule.
+  steps:
+  - List the collection flows and the languages offered for the notice.
+  - Open the notice link shown at each flow.
+  - Check the notice content against Sec. 5 items, such as items of personal data, purposes, grievance rights and complaint route.
+  - Check the record of the language choice for each data principal.
+  example: Open the sign-up flow and switch the language to confirm the notice shows in the chosen Schedule language.
+  expected: The notice is offered in English and in the Schedule languages. Content matches Sec. 5.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - DPDP Sec. 5
+    - DPDP Sec. 6
+  sources_read: &id001
+  - sources/extra/in-dpdp.html
+- id: PRIV-DPDP-002
+  sheet: PRIV
+  category: DPDP
+  title: Check verifiable parental consent for children data
+  objective: Finds flows that process data of a person under 18 without verifiable parental consent.
+  steps:
+  - List the collection flows that may reach a person under 18.
+  - Check the age signal, such as declared age, parental email or verified ID of the parent.
+  - Check the verification step and the record of the parental consent.
+  - Check the ban on tracking, targeted advertising and behavioral monitoring of children.
+  example: Open a sign-up with a declared age under 18 and track the consent flow.
+  expected: Children data uses verifiable parental consent and the ban on tracking and targeted advertising is enforced.
+  severity: Critical
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - DPDP Sec. 9
+  sources_read: *id001
+- id: PRIV-DPDP-003
+  sheet: PRIV
+  category: DPDP
+  title: Check Significant Data Fiduciary (SDF) extra duties
+  objective: Finds SDFs that do not meet the extra duties when designated.
+  steps:
+  - Check if the fiduciary is a Significant Data Fiduciary by designation.
+  - Check for a Data Protection Officer based in India who reports to the board.
+  - Check for an independent data auditor and the last audit report.
+  - Check for a periodic Data Protection Impact Assessment on relevant processing.
+  example: Ask for the DPO appointment, the auditor report and the latest DPIA.
+  expected: An SDF has a DPO in India, an independent auditor, DPIAs and other extra duties as listed.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - DPDP Sec. 10
+  sources_read: *id001
+- id: PRIV-DPDP-004
+  sheet: PRIV
+  category: DPDP
+  title: Check the data principal rights flow
+  objective: Finds rights flows that miss confirmation, access, correction, completion, erasure or grievance redressal.
+  steps:
+  - Send a test request for each Sec. 11 to 13 right from a verified account.
+  - Measure the time against the published response window and the consent manager route.
+  - Check the record of the request and the proof of delivery.
+  - Check the nomination feature under Sec. 14.
+  example: Send one request for each right and compare response time with the published commitment.
+  expected: Each right has a working flow, the response is on time and the record is kept.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    other:
+    - DPDP Sec. 11
+    - DPDP Sec. 12
+    - DPDP Sec. 13
+    - DPDP Sec. 14
+  sources_read: *id001
+- id: PRIV-DPDP-005
+  sheet: PRIV
+  category: DPDP
+  title: Check grievance redressal officer and the board route
+  objective: Finds fiduciaries that do not publish a grievance officer or lack an escalation to the Data Protection Board of India.
+  steps:
+  - Check the privacy notice for the grievance officer contact.
+  - Send a test grievance and measure the response time and quality.
+  - Check the escalation note to the Data Protection Board of India.
+  - Check the record of grievances and outcomes.
+  example: Send a test grievance by email and track the response, closure and escalation path.
+  expected: A grievance officer is published, responds within the committed window and the board escalation path is visible.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    other:
+    - DPDP Sec. 8(10)
+    - DPDP Sec. 13(3)
+  sources_read: *id001
+- id: PRIV-DPDP-006
+  sheet: PRIV
+  category: DPDP
+  title: Check cross-border transfer against the Central Government notified list
+  objective: Finds transfers out of India to destinations that the Central Government has restricted.
+  steps:
+  - List destinations outside India for personal data.
+  - Check the Central Government notified list for restricted destinations.
+  - Check that transfers to other destinations rest on the general rule under Sec. 16 or a sector rule that is stricter.
+  - Check the record of the destination check and the review cadence.
+  example: Transfer register with destination, recipient and reference to the notified list.
+  expected: No transfer reaches a restricted destination. Other transfers rest on Sec. 16 or stricter sector rules. The register is current.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - DPDP Sec. 16
+  sources_read: *id001

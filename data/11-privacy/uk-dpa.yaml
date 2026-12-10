@@ -1,0 +1,102 @@
+- id: PRIV-UKDPA-001
+  sheet: PRIV
+  category: UKDPA
+  title: Check Art. 27 UK representative for a non-UK controller
+  objective: Finds non-UK controllers that process UK personal data without a UK representative.
+  steps:
+  - Check whether the controller is established in the UK.
+  - If not, check the Art. 27 exemption against the activity, such as occasional processing or low-risk processing.
+  - Check the published UK representative with name and contact in the privacy notice.
+  - Check that data subjects and the ICO can reach the representative in the UK.
+  example: 'Search the privacy notice for "UK representative" and compare with the Art. 27 exemption tests.'
+  expected: A UK representative is appointed where required and published in the notice.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - UK GDPR Art. 27
+  sources_read: &id001
+  - sources/extra/uk-gdpr.html
+- id: PRIV-UKDPA-002
+  sheet: PRIV
+  category: UKDPA
+  title: Check ICO reporting within 72 hours for a notifiable breach
+  objective: Finds breach flows that miss the ICO notice within 72 hours.
+  steps:
+  - Read the incident response plan for the ICO notice step.
+  - Check the notifiable breach test against the risk to rights and freedoms.
+  - Check the template for the required facts in Art. 33(3).
+  - Check the parallel notice step to data subjects where the risk is high.
+  example: Tabletop with a mock breach and measure the time to the mock ICO notice.
+  expected: The plan has a 72 hour ICO notice step, a risk test and a data subject notice step for high risk cases.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - UK GDPR Art. 33
+    - UK GDPR Art. 34
+  sources_read: *id001
+- id: PRIV-UKDPA-003
+  sheet: PRIV
+  category: UKDPA
+  title: Check the Age Appropriate Design Code standards for a service likely used by children
+  objective: Finds services that are likely to be accessed by children without the Children's Code standards.
+  steps:
+  - Check the likelihood test against the service audience, such as public services, education and games.
+  - Check the standards in the Children's Code, such as data minimization, default privacy, nudge techniques and profiling.
+  - Check the DPIA for the service and its children risk section.
+  - Check the age signal and the response tailored to age bands.
+  example: Open the service with a child age band and compare the default settings with the Code standards.
+  expected: Default settings are high privacy, nudge techniques and profiling are not used and the DPIA covers children risks.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - UK Children's Code
+    - UK GDPR Art. 25
+  sources_read: *id001
+- id: PRIV-UKDPA-004
+  sheet: PRIV
+  category: UKDPA
+  title: Check international transfers under IDTA, Addendum or UK-US Data Bridge
+  objective: Finds transfers out of the UK that rely on no valid transfer tool.
+  steps:
+  - List destinations outside the UK for personal data.
+  - For each destination check the transfer tool, such as adequacy, UK Data Bridge for the US, International Data Transfer Agreement or the UK Addendum to the EU SCCs.
+  - Check the Transfer Risk Assessment signed by the controller.
+  - Check the privacy notice for the transfer disclosure.
+  example: Transfer register with destination, recipient, tool and TRA reference.
+  expected: Each transfer rests on a valid UK transfer tool with a signed TRA. The notice discloses transfers.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - UK GDPR Art. 46
+    - IDTA 2022
+    - UK-US Data Bridge
+  sources_read: *id001
+- id: PRIV-UKDPA-005
+  sheet: PRIV
+  category: UKDPA
+  title: Check DPIA for high risk processing
+  objective: Finds high risk processing that runs without a DPIA or with a DPIA that misses required content.
+  steps:
+  - List processing that meets a high risk test in the ICO guidance, such as large scale sensitive data or new technologies.
+  - For each check the DPIA for a description, necessity, risks and measures.
+  - Check the ICO prior consultation step where residual risk is high.
+  - Check the review cadence of each DPIA.
+  example: DPIA register with trigger, status, risk level and review date.
+  expected: Each high risk activity has a current DPIA with required content and a prior consultation where needed.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - UK GDPR Art. 35
+    - UK GDPR Art. 36
+  sources_read: *id001

@@ -1,0 +1,163 @@
+- id: PRIV-EUAI-001
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check the risk class determination for each AI system
+  objective: Finds AI systems that run without a documented risk class under the EU AI Act.
+  steps:
+  - List the AI systems used, built or placed on the EU market.
+  - For each decide the risk class, such as prohibited, high risk, limited risk or minimal risk.
+  - Check the justification against the Annex III use cases and the general criteria.
+  - Check the review cadence and the next review date.
+  example: AI register with system name, risk class, justification and review date.
+  expected: Each AI system has a risk class with a documented justification and a review date.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - EU AI Act Art. 6
+    - EU AI Act Annex III
+  sources_read: &id001
+  - sources/extra/eu-ai-act.html
+- id: PRIV-EUAI-002
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check that prohibited AI practices are not used
+  objective: Finds AI practices that are banned under Art. 5.
+  steps:
+  - Check the system against the Art. 5 ban list, such as subliminal manipulation, exploitation of vulnerabilities, social scoring, untargeted facial image scraping, emotion recognition at workplace or school, biometric categorization of sensitive attributes and real time remote biometric identification in public spaces by law enforcement outside the narrow exceptions.
+  - Check the design docs for intended use, foreseeable misuse and mitigations.
+  - Check the deployment contract for a ban on prohibited use by customers.
+  - Check the record of the review by a senior AI governance body.
+  example: Compare the system behavior and deployment terms with the Art. 5 ban list.
+  expected: No system operates in a banned practice. A sign off by a senior body is on file.
+  severity: Critical
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - EU AI Act Art. 5
+  sources_read: *id001
+- id: PRIV-EUAI-003
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check high risk AI system registration in the EU database
+  objective: Finds high risk AI systems that are placed on the market without registration.
+  steps:
+  - Check the risk class of the system and whether Annex III applies.
+  - Check the registration record in the EU database for high risk AI systems.
+  - Check the system information kept up to date in the database.
+  - Check the role of the registrant, such as provider or deployer.
+  example: Compare the EU database entry with the AI register and the deployed system.
+  expected: Each high risk system is registered with current information and the right role.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - EU AI Act Art. 49
+    - EU AI Act Art. 71
+  sources_read: *id001
+- id: PRIV-EUAI-004
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check transparency obligations for AI that interacts with people
+  objective: Finds chatbots, generated content and emotion recognition flows that do not disclose their AI nature.
+  steps:
+  - List flows that use a chatbot, generate audio, image or video content, or run emotion recognition or biometric categorization.
+  - Check the disclosure shown to the natural person.
+  - Check that generated or manipulated content is marked in a machine readable form.
+  - Check that deep fakes are labelled as such.
+  example: Open the chatbot and the content pages and check for the AI disclosure and the deep fake label.
+  expected: AI interactions and AI generated content are disclosed and labelled in machine readable form.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - EU AI Act Art. 50
+  sources_read: *id001
+- id: PRIV-EUAI-005
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check GPAI model documentation and training data summary
+  objective: Finds general purpose AI models that are placed on the market without the required documentation.
+  steps:
+  - Check whether the model is a general purpose AI model and whether it reaches systemic risk thresholds.
+  - Check the technical documentation under Annex XI and the Annex XII info for downstream providers.
+  - Check the training data summary required for GPAI providers.
+  - Check the copyright policy that respects reservation of rights under Art. 4(3) of Directive 2019/790.
+  example: Compare the published model documentation with Annex XI and Annex XII.
+  expected: GPAI documentation, downstream information, training data summary and copyright policy are in place.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - EU AI Act Art. 53
+    - EU AI Act Annex XI
+    - EU AI Act Annex XII
+  sources_read: *id001
+- id: PRIV-EUAI-006
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check post market monitoring for high risk AI systems
+  objective: Finds high risk systems without a post market monitoring plan or an active log of performance.
+  steps:
+  - Ask for the post market monitoring plan.
+  - Check the collection of performance, accuracy and incident data in production.
+  - Check the trigger for corrective action and the record of past actions.
+  - Check the review by the quality management system under Art. 17.
+  example: Review the last monitoring report and the corrective action register.
+  expected: A monitoring plan is active, data is collected, corrective actions are recorded and QMS reviews are on file.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - EU AI Act Art. 72
+    - EU AI Act Art. 17
+  sources_read: *id001
+- id: PRIV-EUAI-007
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check serious incident reporting within 15 days to the market surveillance authority
+  objective: Finds providers that do not report serious incidents to the market surveillance authority in the required time.
+  steps:
+  - Read the incident response plan for the serious incident step.
+  - Check the definition of a serious incident, such as death, serious injury or breach of fundamental rights.
+  - Check the record of past reports and the time to report, within 15 days or shorter where health or widespread harm is at stake.
+  - Check the parallel step to the deployer and the affected persons.
+  example: Tabletop with a mock serious incident and track the time to the mock report.
+  expected: The plan reports serious incidents within the required time, and shorter where required, with past reports on file.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - EU AI Act Art. 73
+  sources_read: *id001
+- id: PRIV-EUAI-008
+  sheet: PRIV
+  category: EU-AI-ACT
+  title: Check conformity assessment and CE marking for high risk AI systems
+  objective: Finds high risk systems placed on the market without a conformity assessment or CE marking.
+  steps:
+  - Check the risk class and the conformity route, such as internal control under Annex VI or notified body under Annex VII.
+  - Ask for the technical documentation under Annex IV.
+  - Check the EU declaration of conformity.
+  - Check the CE marking on the product or its documentation.
+  example: Compare the declaration of conformity with the technical documentation and the CE marking.
+  expected: A high risk system has the right conformity route, technical documentation, declaration and CE marking.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - EU AI Act Art. 43
+    - EU AI Act Art. 47
+    - EU AI Act Art. 48
+    - EU AI Act Annex IV
+  sources_read: *id001

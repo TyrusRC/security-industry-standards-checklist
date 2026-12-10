@@ -1,0 +1,119 @@
+- id: PRIV-LGPD-001
+  sheet: PRIV
+  category: LGPD
+  title: Check that each processing has a lawful basis under Art. 7 or Art. 11
+  objective: Finds processing that runs without a valid legal basis.
+  steps:
+  - List the processing activities in the ROPA.
+  - For each activity note the chosen lawful basis and the justification.
+  - Check sensitive data activities against the stricter Art. 11 list.
+  - Compare the activity with the lawful basis to confirm the match.
+  example: ROPA review; count activities keyed to "legitimate interest" and read the balancing tests.
+  expected: Every activity has a documented lawful basis that fits the processing. Sensitive data uses an Art. 11 basis.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - LGPD Art. 7
+    - LGPD Art. 11
+  sources_read: &id001
+  - sources/extra/lgpd.html
+- id: PRIV-LGPD-002
+  sheet: PRIV
+  category: LGPD
+  title: Check the data subject rights flow under Art. 18
+  objective: Finds rights flows that miss confirmation, access, correction, anonymization, portability or deletion.
+  steps:
+  - Send a test request for each Art. 18 right from a verified account.
+  - Measure the response time against the 15 day window where applicable.
+  - Check that the response is free of charge and in an accessible format.
+  - Check the record of the request, the answer and the proof of delivery.
+  example: 'Send one request for each of the nine rights and compare responses with Art. 18 items.'
+  expected: Each right has a working flow, the answer is on time and the record is kept.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    other:
+    - LGPD Art. 18
+    - LGPD Art. 19
+  sources_read: *id001
+- id: PRIV-LGPD-003
+  sheet: PRIV
+  category: LGPD
+  title: Check DPO (encarregado) appointment and contact details
+  objective: Finds organizations that process personal data without a published data protection officer.
+  steps:
+  - Ask for the appointment document of the encarregado.
+  - Check the public channel for contact details on the privacy notice and the main site.
+  - Check that the DPO reports to the top management.
+  - Check that the DPO handles data subject and ANPD contacts.
+  example: 'Search the site for "encarregado" and compare with the privacy notice.'
+  expected: A DPO is appointed, the contact is public and reports to top management.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - LGPD Art. 41
+  sources_read: *id001
+- id: PRIV-LGPD-004
+  sheet: PRIV
+  category: LGPD
+  title: Check international transfer safeguards under Art. 33
+  objective: Finds transfers out of Brazil that rely on no valid safeguard.
+  steps:
+  - List destinations outside Brazil for personal data.
+  - For each destination check adequacy, standard contractual clauses, binding corporate rules, consent or other Art. 33 basis.
+  - Check that the safeguard is signed, approved by ANPD where required and up to date.
+  - Check the privacy notice for the transfer disclosure.
+  example: Transfer register with destination, recipient, basis and document reference.
+  expected: Each transfer has a valid Art. 33 safeguard and is disclosed in the notice.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - LGPD Art. 33
+    - LGPD Art. 35
+  sources_read: *id001
+- id: PRIV-LGPD-005
+  sheet: PRIV
+  category: LGPD
+  title: Check incident notification to ANPD and to data subjects
+  objective: Finds breach flows that miss the ANPD notification in a reasonable time frame.
+  steps:
+  - Read the incident response plan for the ANPD notification step.
+  - Check the template for the required facts in Art. 48.
+  - Check for the parallel notice step to affected data subjects.
+  - Check the record of past notifications and the time to notify.
+  example: Tabletop with a mock breach and measure the time to the mock ANPD notice.
+  expected: The plan has an ANPD notice step with the required facts, a data subject notice step and recorded past use.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - LGPD Art. 48
+  sources_read: *id001
+- id: PRIV-LGPD-006
+  sheet: PRIV
+  category: LGPD
+  title: Check processing of children and adolescents data
+  objective: Finds flows that process children data without parental consent or outside the best interest principle.
+  steps:
+  - List flows that collect data from users under 18.
+  - Check the parental consent flow for specific and prominent consent.
+  - Check the data minimization for children, including games and surveys.
+  - Check the privacy notice for a plain language version for children.
+  example: Review the sign-up and in-app flows for users under 18 and the records of parental consent.
+  expected: Children data is processed in the best interest, with parental consent where required and plain notices.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - LGPD Art. 14
+  sources_read: *id001

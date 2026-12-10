@@ -1,0 +1,170 @@
+- id: PRIV-CCPA-001
+  sheet: PRIV
+  category: CCPA
+  title: Check the at-collection notice lists categories, purposes and sources
+  objective: Finds collection points that process personal information without the required notice.
+  steps:
+  - List the entry points that collect personal information.
+  - Open the at-collection notice shown or linked at each point.
+  - Check that the notice names the categories of personal information, the purposes, the categories of third parties and the retention period.
+  - Check that the notice names a right-to-know, right-to-delete and right-to-opt-out link.
+  example: Review the sign-up form, cookie banner and in-app forms against the privacy notice.
+  expected: Each collection point shows a notice with categories, purposes, third-party categories, retention and links to the consumer rights pages.
+  severity: Medium
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    privacy_top10:
+    - P5
+    other:
+    - CCPA Cal. Civ. Code 1798.100(a)
+    - CCPA Cal. Civ. Code 1798.100(b)
+    - CPRA Cal. Civ. Code 1798.100(e)
+  sources_read: &id001
+  - sources/extra/ccpa.html
+  - sources/extra/cpra.html
+- id: PRIV-CCPA-002
+  sheet: PRIV
+  category: CCPA
+  title: Check the right-to-know disclosure flow
+  objective: Finds disclosure flows that miss required categories or take longer than the statutory window.
+  steps:
+  - Open the right-to-know request form and send a test request with a verified consumer account.
+  - Measure the time from request to confirmation and from request to delivery.
+  - Check that the response lists categories collected, categories sold or shared, categories of sources and third parties and specific pieces of information.
+  - Check that the response covers the look-back window agreed for the business.
+  example: 'Test request; expect confirmation within 10 business days and delivery within 45 calendar days.'
+  expected: The response confirms within 10 business days, delivers within 45 calendar days and holds every required category.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    other:
+    - CCPA Cal. Civ. Code 1798.110
+    - CCPA Cal. Civ. Code 1798.130
+  sources_read: *id001
+- id: PRIV-CCPA-003
+  sheet: PRIV
+  category: CCPA
+  title: Check the right-to-delete flow and downstream propagation
+  objective: Finds delete flows that leave personal information in backups, logs or service providers.
+  steps:
+  - Send a verified delete request for a test account.
+  - Check that the data of the account is removed from primary stores, analytics stores and search indexes.
+  - Ask the service providers and contractors for their delete confirmation.
+  - Check that the business records a deletion log with scope, exceptions and date.
+  example: Follow the test account through warehouses, cache and third-party processors.
+  expected: Personal information is deleted or deidentified in the business and at service providers. The log records the scope and any statutory exception.
+  severity: High
+  test_type:
+  - Manual
+  - Config Review
+  refs:
+    other:
+    - CCPA Cal. Civ. Code 1798.105
+    - CPRA Cal. Civ. Code 1798.105(c)
+  sources_read: *id001
+- id: PRIV-CCPA-004
+  sheet: PRIV
+  category: CCPA
+  title: Check that the Do Not Sell or Share link honors Global Privacy Control
+  objective: Finds opt-out flows that ignore the GPC browser signal.
+  steps:
+  - Open the landing page with a browser that sends the Sec-GPC header.
+  - Check that the business treats the signal as a valid opt-out of sale and sharing without further action.
+  - Open the Do Not Sell or Share link and check the form flow for a consumer without an account.
+  - Check that the opt-out persists for the browser and for any linked account.
+  example: 'curl -I https://site.example -H ''Sec-GPC: 1'' and compare analytics tags before and after.'
+  expected: The site honors Sec-GPC as a verified opt-out, the link is reachable from the footer and the choice persists.
+  severity: High
+  test_type:
+  - Manual
+  - Automated
+  refs:
+    other:
+    - CPRA Cal. Civ. Code 1798.135
+    - CCPA Regs 11 CCR 7025
+  sources_read: *id001
+- id: PRIV-CCPA-005
+  sheet: PRIV
+  category: CCPA
+  title: Check the right-to-correct flow
+  objective: Finds correction flows that reject valid evidence or do not propagate changes.
+  steps:
+  - Send a correction request for a test account with supporting evidence.
+  - Check that the business reviews the evidence and the nature of the information.
+  - Check that the corrected value propagates to service providers and downstream data stores.
+  - Measure the time from request to correction.
+  example: Change a stored name or address and track the update through profile stores and warehouses.
+  expected: The correction is applied, propagated and logged within the statutory window. Refusals cite a documented reason.
+  severity: Medium
+  test_type:
+  - Manual
+  refs:
+    other:
+    - CPRA Cal. Civ. Code 1798.106
+  sources_read: *id001
+- id: PRIV-CCPA-006
+  sheet: PRIV
+  category: CCPA
+  title: Check the right-to-limit-use of sensitive personal information
+  objective: Finds flows that use sensitive personal information beyond permitted purposes after a limit request.
+  steps:
+  - List the sensitive personal information fields processed, such as government ID, precise geolocation, account credentials, racial or ethnic origin, health, sex life, contents of mail and biometric identifiers.
+  - Send a limit-use request for a test account.
+  - Check that use is limited to the business purposes allowed by the regulation.
+  - Check that profiling, targeted advertising and training uses stop.
+  example: Compare a fresh request with the data flows for an account that chose to limit sensitive use.
+  expected: Use of sensitive personal information is limited to the permitted purposes. The limit propagates to service providers.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - CPRA Cal. Civ. Code 1798.121
+    - CCPA Regs 11 CCR 7027
+  sources_read: *id001
+- id: PRIV-CCPA-007
+  sheet: PRIV
+  category: CCPA
+  title: Check service-provider and contractor contract clauses
+  objective: Finds processors that handle personal information without the required written terms.
+  steps:
+  - List the service providers, contractors and third parties that receive personal information.
+  - Read the contract of each for the required clauses, such as purpose limitation, return or delete on end, audit right and ban on sale.
+  - Check for clauses that allow combining personal information from other sources.
+  - Check that the business holds an up-to-date register of these contracts.
+  example: Spreadsheet of third parties with contract review status and clause tick list.
+  expected: Each service provider and contractor has written terms with the required clauses. The register is current.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - CCPA Cal. Civ. Code 1798.140(ag)
+    - CCPA Cal. Civ. Code 1798.140(ah)
+    - CPRA Regs 11 CCR 7051
+  sources_read: *id001
+- id: PRIV-CCPA-008
+  sheet: PRIV
+  category: CCPA
+  title: Check financial-incentive and non-discrimination notice
+  objective: Finds loyalty programs or price differences that are not justified or disclosed.
+  steps:
+  - List the loyalty, discount and other programs that use personal information.
+  - Open the financial-incentive notice for each program.
+  - Check that the notice names the material terms and a good-faith estimate of the value of the information.
+  - Check that a consumer who refuses the program still gets the base service without a prohibited penalty.
+  example: Compare the price shown to a consumer who refuses the loyalty program with the price shown to a member for the same good.
+  expected: Each program has a notice with material terms and value estimate. Refusal does not trigger a prohibited price or service change.
+  severity: Low
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - CCPA Cal. Civ. Code 1798.125
+    - CCPA Cal. Civ. Code 1798.125(b)
+  sources_read: *id001

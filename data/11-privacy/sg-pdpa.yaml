@@ -1,0 +1,125 @@
+- id: PRIV-PDPA-001
+  sheet: PRIV
+  category: PDPA
+  title: Check consent, deemed consent and notification of purpose
+  objective: Finds collection flows that rely on an invalid or absent consent.
+  steps:
+  - List the collection flows and the consent choices offered for each.
+  - Check the notification of purpose shown at collection.
+  - Check deemed consent by conduct against the test in Sec. 15 and the exceptions in Sec. 15A and 15B.
+  - Check that consent for new purposes requires fresh action.
+  example: Review the sign-up, marketing opt-in and in-app flows against the notification.
+  expected: Each flow has a clear purpose notification, consent is obtained or valid by deemed consent and new purposes ask again.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - PDPA Sec. 13
+    - PDPA Sec. 14
+    - PDPA Sec. 15
+    - PDPA Sec. 20
+  sources_read: &id001
+  - sources/extra/sg-pdpa.html
+- id: PRIV-PDPA-002
+  sheet: PRIV
+  category: PDPA
+  title: Check purpose limitation and the written policy
+  objective: Finds processing that goes beyond the purposes that the organization has told consumers.
+  steps:
+  - Read the published data protection policy and the purposes listed.
+  - Compare the actual processing with the listed purposes.
+  - Check that secondary use has a fresh basis.
+  - Check that staff can see the policy and training records exist.
+  example: Compare notice purposes with warehouse job catalog and model training sources.
+  expected: Actual processing fits the listed purposes. Secondary use has a fresh basis. Staff are trained.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - PDPA Sec. 18
+    - PDPA Sec. 12
+  sources_read: *id001
+- id: PRIV-PDPA-003
+  sheet: PRIV
+  category: PDPA
+  title: Check Do Not Call Registry checks for marketing messages
+  objective: Finds marketing messages to numbers that are on the Do Not Call Registry.
+  steps:
+  - List the marketing channels, such as voice calls, SMS and fax.
+  - Check the DNC registry lookup step in the message pipeline.
+  - Check the record that proves the check and the opt-out of any exempt channel.
+  - Check the exception of a clear and unambiguous consent and its record.
+  example: Compare a daily send list with the DNC register lookups of that day.
+  expected: Every send to a Singapore number is preceded by a DNC check or a documented consent exception.
+  severity: High
+  test_type:
+  - Config Review
+  - Automated
+  refs:
+    other:
+    - PDPA Sec. 43
+    - PDPA Sec. 36
+  sources_read: *id001
+- id: PRIV-PDPA-004
+  sheet: PRIV
+  category: PDPA
+  title: Check data breach notification within three days to PDPC
+  objective: Finds breach flows that miss the three day notification to the PDPC.
+  steps:
+  - Read the incident response plan for the PDPC notice step.
+  - Check the threshold tests, such as significant harm and significant scale.
+  - Check the parallel notice step to affected individuals.
+  - Check the record of past notifications and time to notify.
+  example: Tabletop with a mock breach of 500 records and track the time to PDPC notice.
+  expected: The plan sends the PDPC notice within three calendar days where the threshold is met and notifies individuals where likely harm is high.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - PDPA Sec. 26A
+    - PDPA Sec. 26B
+    - PDPA Sec. 26D
+  sources_read: *id001
+- id: PRIV-PDPA-005
+  sheet: PRIV
+  category: PDPA
+  title: Check the appointment and training of the Data Protection Officer
+  objective: Finds organizations without a named DPO or with a DPO with no training.
+  steps:
+  - Ask for the DPO appointment and the business contact point.
+  - Check that the DPO contact is public and accessible from the main site.
+  - Check that the DPO has training and clear duties.
+  - Check that the DPO handles complaints and PDPC contacts.
+  example: 'Search the site for "Data Protection Officer" and compare with the appointment letter.'
+  expected: A DPO is appointed, trained and publicly reachable.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - PDPA Sec. 11
+  sources_read: *id001
+- id: PRIV-PDPA-006
+  sheet: PRIV
+  category: PDPA
+  title: Check cross-border transfer limitations
+  objective: Finds transfers out of Singapore that rely on no valid transfer tool.
+  steps:
+  - List destinations outside Singapore for personal data.
+  - For each destination check the transfer tool, such as a contract that binds the recipient to a comparable standard, binding corporate rules or consent.
+  - Check that transfer tools include specific data protection clauses.
+  - Check the privacy notice for the transfer disclosure.
+  example: Transfer register with destination, recipient and transfer tool.
+  expected: Each transfer rests on a transfer tool that binds the recipient to a comparable standard. The notice discloses transfers.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - PDPA Sec. 26
+    - PDPA Regs Part 3
+  sources_read: *id001

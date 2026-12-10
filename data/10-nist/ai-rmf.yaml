@@ -1,0 +1,202 @@
+- id: NIST-AIRMF-001
+  sheet: NIST
+  category: AI-RMF
+  title: Check the AI governance structure under Govern
+  objective: Finds AI systems that run without a documented governance structure.
+  steps:
+  - Ask for the AI governance policy and the roles that own the AI risk.
+  - Check the risk tolerance statement and the escalation path.
+  - Check the inventory of AI systems with owner, purpose and risk tier.
+  - Check the training records for staff that build or operate AI systems.
+  example: Compare the AI inventory with the governance policy and the risk register.
+  expected: A governance structure, risk tolerance, inventory and training records exist and match the AI systems in use.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Govern 1
+    - NIST AI RMF 1.0 Govern 2
+  sources_read: &id001
+  - sources/extra/nist-ai-rmf.html
+- id: NIST-AIRMF-002
+  sheet: NIST
+  category: AI-RMF
+  title: Check the context of use mapping under Map
+  objective: Finds AI systems that are deployed without a mapped context of use.
+  steps:
+  - Ask for the use context document of the AI system.
+  - Check that the context names the users, the affected groups and the task purpose.
+  - Check the stated and known limitations of the system against the use.
+  - Check the record of stakeholder input that shaped the context.
+  example: Compare the use context document with the production integration points and audiences.
+  expected: A context of use is mapped, limitations are stated and stakeholder input is recorded.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Map 1
+    - NIST AI RMF 1.0 Map 3
+  sources_read: *id001
+- id: NIST-AIRMF-003
+  sheet: NIST
+  category: AI-RMF
+  title: Check the model documentation and model card
+  objective: Finds models that ship without documentation of data, metrics and intended use.
+  steps:
+  - Ask for the model card or system card.
+  - Check that the card names training data sources, licence, cut off date and known biases.
+  - Check that the card lists performance metrics by relevant group.
+  - Check that the card lists intended use and out of scope use.
+  example: Compare the model card with the model binary deployed in production.
+  expected: A model card exists, matches the deployed model and holds required content.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Map 4
+    - NIST AI RMF 1.0 Measure 2
+  sources_read: *id001
+- id: NIST-AIRMF-004
+  sheet: NIST
+  category: AI-RMF
+  title: Check the measurement of bias and fairness
+  objective: Finds AI systems that are deployed without bias and fairness measures.
+  steps:
+  - Ask for the bias and fairness test plan.
+  - Check for group metrics, such as disparate impact and equal opportunity.
+  - Check the dataset used for the test for its representativeness.
+  - Check the review cadence and the action record for issues found.
+  example: Review the fairness report for the last release and compare with the test plan.
+  expected: Bias and fairness are measured on a representative dataset, reviewed and acted on.
+  severity: High
+  test_type:
+  - Config Review
+  - Manual
+  refs:
+    other:
+    - NIST AI RMF 1.0 Measure 2.11
+    - NIST AI RMF 1.0 Manage 2.4
+  sources_read: *id001
+- id: NIST-AIRMF-005
+  sheet: NIST
+  category: AI-RMF
+  title: Check the trustworthy characteristics self assessment
+  objective: Finds AI systems that are not assessed against the seven trustworthy characteristics.
+  steps:
+  - Ask for the trustworthy AI self assessment.
+  - Check the assessment against validity and reliability, safety, security and resilience, accountability and transparency, explainability, privacy and fair with harmful bias managed.
+  - Check the evidence attached to each claim.
+  - Check the review cadence and the next review date.
+  example: Spreadsheet with the seven characteristics, evidence and review date.
+  expected: A self assessment exists, covers the seven characteristics with evidence and is reviewed on a set cadence.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Measure 2.5
+    - NIST AI RMF 1.0 Govern 4
+  sources_read: *id001
+- id: NIST-AIRMF-006
+  sheet: NIST
+  category: AI-RMF
+  title: Check the incident playbook for AI specific failure modes
+  objective: Finds incident plans that do not cover AI specific failures such as model drift, prompt injection and data poisoning.
+  steps:
+  - Ask for the incident playbook.
+  - Check for AI specific triggers, such as output anomalies, policy violations and safety events.
+  - Check the roll back and model fall back steps.
+  - Check the post incident review template for AI lessons learned.
+  example: Tabletop with a mock prompt injection and a mock model drift incident.
+  expected: The playbook covers AI specific triggers, fall back and post incident review.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Manage 4.1
+    - NIST AI RMF 1.0 Manage 4.2
+  sources_read: *id001
+- id: NIST-AIRMF-007
+  sheet: NIST
+  category: AI-RMF
+  title: Check third party AI risk management
+  objective: Finds third party models or data sources that are not assessed for risk.
+  steps:
+  - List the third party models, datasets and AI services used.
+  - For each check the due diligence, licence and risk assessment.
+  - Check the contract clauses for security, privacy and liability.
+  - Check the monitoring of changes, such as model updates and policy changes at the vendor.
+  example: Third party AI register with risk rating and contract review status.
+  expected: Each third party AI component has due diligence, risk assessment and contract clauses, and changes are monitored.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Govern 6
+    - NIST AI RMF 1.0 Map 4.2
+  sources_read: *id001
+- id: NIST-AIRMF-008
+  sheet: NIST
+  category: AI-RMF
+  title: Check the decommissioning plan for AI systems
+  objective: Finds AI systems that stay in use after the end of support, licence or legal basis.
+  steps:
+  - Ask for the decommissioning plan of the AI system.
+  - Check the triggers, such as end of support, drift beyond threshold and legal basis change.
+  - Check the data handling at decommission, such as model and dataset retention or deletion.
+  - Check the record of past decommissions and residual risk notes.
+  example: Compare the decommission plan with the retention policy and the last decommissioned system.
+  expected: A plan exists with triggers, data handling and a record of past decommissions.
+  severity: Medium
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Manage 2.3
+    - NIST AI RMF 1.0 Govern 1.7
+  sources_read: *id001
+- id: NIST-AIRMF-009
+  sheet: NIST
+  category: AI-RMF
+  title: Check red team evaluation of the AI system
+  objective: Finds AI systems that ship without an adversarial evaluation.
+  steps:
+  - Ask for the red team plan and the last report.
+  - Check the scope for jailbreaks, prompt injection, extraction, denial of wallet and policy violations.
+  - Check the sign off of the risk owner on the findings.
+  - Check the retest of fixes and the cadence of the next red team.
+  example: Compare the red team plan with the production deployment and the next release plan.
+  expected: A red team plan and report exist, are signed off and retests are scheduled.
+  severity: High
+  test_type:
+  - Manual
+  refs:
+    other:
+    - NIST AI RMF 1.0 Measure 2.7
+    - NIST AI RMF GAI Profile Measure 2.6
+  sources_read: *id001
+- id: NIST-AIRMF-010
+  sheet: NIST
+  category: AI-RMF
+  title: Check the impact assessment for high impact AI systems
+  objective: Finds high impact AI systems that are deployed without an impact assessment.
+  steps:
+  - Check whether the system meets the high impact test, such as rights and safety impact.
+  - Ask for the impact assessment and the stakeholder input.
+  - Check the mitigations tied to the identified impacts.
+  - Check the review cadence and the next review date.
+  example: Compare the impact assessment with the use context and the deployed system.
+  expected: A high impact system has an impact assessment with stakeholder input, mitigations and a review date.
+  severity: High
+  test_type:
+  - Config Review
+  refs:
+    other:
+    - NIST AI RMF 1.0 Map 5
+    - NIST AI RMF 1.0 Manage 1
+  sources_read: *id001
