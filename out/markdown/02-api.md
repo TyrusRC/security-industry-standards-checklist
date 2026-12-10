@@ -1,6 +1,63 @@
 # API security test cases
 
-114 tests. Tick the box when the test passes.
+123 tests. Tick the box when the test passes.
+
+
+## ABUSE
+
+- [ ] **API-ABUSE-001** Test rate limiting on login, reset and payment endpoints  
+  *Severity if fail:* High | *Type:* Manual, Automated  
+  *Objective:* Finds sensitive endpoints that accept unlimited requests and allow brute force or resource drain.  
+  *Steps:*
+  1. List the login, password reset, OTP and payment endpoints.
+  2. Send 50 rapid requests to the login endpoint with wrong credentials.
+  3. Send 50 rapid requests to the password reset endpoint for one account.
+  4. Read the response headers for rate-limit fields such as X-RateLimit-Remaining and Retry-After.
+  5. Note the point at which the server starts to reject or slow the requests.
+  6. Try the same requests from a different IP or with a different User-Agent header.
+  *Example:* `for i in $(seq 1 50); do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://api/auth/login -d '{"user":"test","pass":"wrong$i"}'; done`  
+  *Expected:* The server returns 429 after a small number of failures. The limit applies per account and per source. Retry-After or a rate-limit header is present.  
+  *Refs:* api_top10: API4:2023; owasp_top10: A07:2025; cwe: CWE-770, CWE-307
+
+- [ ] **API-ABUSE-002** Test pagination for large offset, negative and cursor abuse  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds list endpoints that allow a client to dump all records or cause slow queries with extreme page values.  
+  *Steps:*
+  1. Find endpoints that return lists with offset, page or cursor parameters.
+  2. Send a request with a very large offset such as 999999999.
+  3. Send a request with a negative offset or page number.
+  4. Send a request with a page size of 0, 1 and 100000.
+  5. Measure the response time and the number of records returned for each value.
+  6. Try to decode or change a cursor token to reach other pages.
+  *Example:* `curl "https://api/items?offset=999999999&limit=100000" ; curl "https://api/items?page=-1" ; curl "https://api/items?cursor=eyJpZCI6MX0" (decoded and changed)`  
+  *Expected:* The API caps the page size, rejects negative values and returns an error for out-of-range offsets. Cursors are signed or opaque and reject changes.  
+  *Refs:* api_top10: API4:2023; cwe: CWE-770, CWE-400
+
+- [ ] **API-ABUSE-003** Test batch and bulk endpoints for size limits and authorization  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds bulk endpoints that accept too many items or skip per-item authorization checks.  
+  *Steps:*
+  1. Find endpoints that accept arrays of items, such as batch create or bulk update.
+  2. Send a request with one item that belongs to another user. Check the authorization.
+  3. Send a request with 1000 items in one call and measure the response time and the result.
+  4. Send a request with zero items and with a negative count field.
+  5. Check whether the server processes the items in a transaction or leaves partial results on failure.
+  *Example:* `curl -X POST https://api/orders/batch -d '{"items":[{"id":"other_user_order","status":"cancelled"},...1000 items]}' -H "Authorization: Bearer TOKEN"`  
+  *Expected:* The API limits the batch size, checks authorization on each item and returns a clear error for items that fail. Partial results do not stay on failure.  
+  *Refs:* api_top10: API4:2023, API1:2023; cwe: CWE-770, CWE-285
+
+- [ ] **API-ABUSE-004** Test that old API versions are disabled or restricted  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds deprecated API versions that still work and lack the security controls of the current version.  
+  *Steps:*
+  1. Read the API documentation for the current version number.
+  2. Change the version in the URL path, such as /v1/ instead of /v3/, and send the same request.
+  3. Change the version in the Accept header, such as application/vnd.api.v1+json.
+  4. Try the same endpoints on the old version and compare the authorization and rate-limit behavior.
+  5. Look for endpoints that exist only in the old version.
+  *Example:* `curl https://api/v1/users/me -H "Authorization: Bearer TOKEN" ; curl https://api/v2/admin/config -H "Authorization: Bearer TOKEN"`  
+  *Expected:* Old API versions are disabled or return a redirect to the current version. If they still work, they have the same authorization, rate limiting and input checks.  
+  *Refs:* api_top10: API9:2023, API8:2023; cwe: CWE-1059
 
 
 ## AUTHN
@@ -814,6 +871,18 @@
   *Refs:* api_top10: API8:2023; wstg: WSTG-APIT-99; cheatsheet: GraphQL_Cheat_Sheet; cwe: CWE-209, CWE-489  
   *See:* WEB-HTTP-008, WEB-ERR-001
 
+- [ ] **API-GQL-011** Test GraphQL blocks batched and aliased query floods  
+  *Severity if fail:* High | *Type:* Manual, Automated  
+  *Objective:* Find endpoints that accept large query arrays or aliased repeats of a costly field.  
+  *Steps:*
+  1. Send a JSON array of fifty queries that each read the viewer field in one POST.
+  2. Read the response size, the response time, and the HTTP status.
+  3. Send one query with fifty aliases on a costly resolver such as user(id) with unique ids.
+  4. Record response time and compare with a baseline single-field query.
+  *Example:* `curl -X POST https://target/graphql -H 'Content-Type: application/json' -d '[{"query":"{viewer{id}}"}]'  # repeat 50 times in array`  
+  *Expected:* The server refuses batched arrays past a small limit and returns a cost error on aliased floods.  
+  *Refs:* wstg: WSTG-APIT-99; api_top10: API4:2023; asvs: V4.3.1; cwe: CWE-770, CWE-400; cheatsheet: GraphQL_Cheat_Sheet; other: https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/GraphQL%20Injection
+
 
 ## GRPC
 
@@ -904,6 +973,18 @@
   *Expected:* Errors are generic and use the right status codes. Credentials are in metadata. Tokens are short lived.  
   *Refs:* api_top10: API8:2023; cheatsheet: gRPC_Security_Cheat_Sheet; cwe: CWE-209, CWE-598  
   *See:* WEB-ERR-001
+
+- [ ] **API-GRPC-008** Test gRPC server reflection and metadata-based auth bypass  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find gRPC servers that expose reflection in production or accept authorization only on the first frame.  
+  *Steps:*
+  1. Run grpcurl -plaintext target list and read the service list.
+  2. If reflection is on, call ListMethods on each service and record the result.
+  3. Call a method without the authorization metadata and read the status code.
+  4. Call the method again with a fake or expired token and read the status code.
+  *Example:* `grpcurl -plaintext target:50051 list ; grpcurl -H 'authorization: Bearer x' target:50051 pb.Svc/Call`  
+  *Expected:* Reflection is off in production, and every method returns UNAUTHENTICATED for missing or bad tokens.  
+  *Refs:* api_top10: API8:2023, API9:2023; cwe: CWE-287, CWE-306; cheatsheet: REST_Security_Cheat_Sheet; other: https://github.com/grpc/grpc/blob/master/doc/server-reflection.md
 
 
 ## INV
@@ -1019,6 +1100,18 @@
   *Expected:* Non-production APIs use synthetic data. Any real data has the same controls as in production.  
   *Refs:* api_top10: API9:2023; cwe: CWE-200, CWE-359  
   *See:* WEB-DATA-001
+
+- [ ] **API-INV-010** Test GraphQL introspection and suggestion mode in production  
+  *Severity if fail:* Medium | *Type:* Manual, Automated  
+  *Objective:* Find production GraphQL endpoints that expose __schema or respond with Did-you-mean suggestions.  
+  *Steps:*
+  1. Send a POST with query __schema{types{name}} and read the response status.
+  2. Send a POST with a mistyped field such as viewerx and read the error body.
+  3. Record any Did-you-mean field suggestion in the response.
+  4. If introspection is blocked, run clairvoyance with the error-suggestions mode.
+  *Example:* `curl -X POST https://target/graphql -H 'Content-Type: application/json' -d '{"query":"{__schema{types{name}}}"}'`  
+  *Expected:* Production endpoint returns 403 or an empty schema for introspection and does not emit field suggestions.  
+  *Refs:* wstg: WSTG-APIT-99; api_top10: API9:2023; asvs: V4.3.2; cwe: CWE-200, CWE-497; cheatsheet: GraphQL_Cheat_Sheet; other: https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/GraphQL%20Injection
 
 
 ## MSVC
@@ -1310,6 +1403,18 @@
   *Refs:* cheatsheet: REST_Security_Cheat_Sheet; cwe: CWE-778, CWE-117, CWE-532  
   *See:* WEB-LOG-002, WEB-AUTHZ-018
 
+- [ ] **API-REST-008** Test method override headers do not bypass authorization  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find endpoints that honour X-HTTP-Method-Override and promote a GET to a PUT or DELETE.  
+  *Steps:*
+  1. Send a GET to /api/items/1 and read the body.
+  2. Send a GET with header X-HTTP-Method-Override DELETE and read the response status.
+  3. Repeat with _method=DELETE as a query parameter and as a form field.
+  4. Check whether the resource was deleted on the server side.
+  *Example:* `curl -i -b sess.jar -H 'X-HTTP-Method-Override: DELETE' https://target/api/items/1`  
+  *Expected:* The server ignores method override headers on sensitive routes, or re-runs the authorization check on the real method.  
+  *Refs:* wstg: WSTG-INJT-03, WSTG-CONF-06; api_top10: API5:2023; cwe: CWE-287, CWE-352; cheatsheet: REST_Security_Cheat_Sheet; other: https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Methodology%20and%20Resources
+
 
 ## SOAP
 
@@ -1457,6 +1562,18 @@
   *Expected:* Fetch workers can reach only needed targets. The metadata service is protected and the old version is off.  
   *Refs:* api_top10: API7:2023, API8:2023; cheatsheet: Server_Side_Request_Forgery_Prevention_Cheat_Sheet; cwe: CWE-918, CWE-668; capec: CAPEC-664; attack: T1552.005  
   *See:* WEB-ARCH-004, WEB-CONF-001
+
+- [ ] **API-SSRF-008** Test the SSRF URL allowlist against DNS rebinding  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find URL-allowlist checks that resolve DNS once and then fetch again later.  
+  *Steps:*
+  1. Register a rebinding name on a service such as rbndr.us that flips between a public IP and 127.0.0.1.
+  2. Send the URL to the fetch endpoint and read the fetched body.
+  3. Repeat the call five times and record whether any fetch reaches 127.0.0.1 or 169.254.169.254.
+  4. Check the audit log and the outbound firewall for a recorded local connection.
+  *Example:* `curl -X POST https://target/api/preview -H 'Content-Type: application/json' -d '{"url":"http://7f000001.c0a80001.rbndr.us/"}'`  
+  *Expected:* No fetch reaches a loopback or RFC1918 address, and the allowlist check and the fetch share one resolution.  
+  *Refs:* api_top10: API7:2023; asvs: V1.3.6, V13.2.4; cwe: CWE-918, CWE-346; cheatsheet: Server_Side_Request_Forgery_Prevention_Cheat_Sheet; other: https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/DNS%20Rebinding
 
 
 ## WS

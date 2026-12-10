@@ -1,11 +1,11 @@
 # CLOUD security test cases
 
-121 tests. Tick the box when the test passes.
+145 tests. Tick the box when the test passes.
 
 
-## AST
+## ASSET
 
-- [ ] **CLD-AST-001** Build and check the cloud asset inventory  
+- [ ] **CLD-ASSET-001** Build and check the cloud asset inventory  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds resources that no one owns, tracks or patches.  
   *Steps:*
@@ -17,7 +17,7 @@
   *Expected:* Every resource is in the register with an owner and tags. Untracked resources are removed.  
   *Refs:* cloud_native_top10: CNAS-8; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; attack: T1580, T1526; nist_800_53: CM-8
 
-- [ ] **CLD-AST-002** Find undocumented APIs and microservices  
+- [ ] **CLD-ASSET-002** Find undocumented APIs and microservices  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds services and API routes that run but are not in any design or API definition.  
   *Steps:*
@@ -29,7 +29,7 @@
   *Expected:* Every running API and service is in the documents with an owner. Old API versions are removed or protected.  
   *Refs:* cloud_native_top10: CNAS-8; cheatsheet: Microservices_Security_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; attack: T1526; nist_800_53: CM-8, CM-2
 
-- [ ] **CLD-AST-003** Find unused regions, ghost resources and stale environments  
+- [ ] **CLD-ASSET-003** Find unused regions, ghost resources and stale environments  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds forgotten resources that run with old software and no monitoring.  
   *Steps:*
@@ -41,7 +41,7 @@
   *Expected:* No resources run in unused regions. Stale resources are removed, and policy blocks new resources in regions that are not approved.  
   *Refs:* cloud_native_top10: CNAS-8; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-1104; attack: T1535; nist_800_53: CM-8, CM-7
 
-- [ ] **CLD-AST-004** Check decommissioning of resources, data and access  
+- [ ] **CLD-ASSET-004** Check decommissioning of resources, data and access  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds deleted services that leave data, keys, DNS records or access behind.  
   *Steps:*
@@ -129,6 +129,30 @@
   *Example:* `Review provider documentation: AWS Lambda security, GCP Cloud Functions securing, Azure Functions app security`  
   *Expected:* Each service has a written list of provider and customer duties. Every customer duty has an owner and a control.  
   *Refs:* cloud_native_top10: CNAS-1, CNAS-7; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-693; nist_800_53: CM-2, CA-7
+
+- [ ] **CLD-CFG-031** Check S3 buckets for Block Public Access at account and bucket  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find S3 buckets that override the Block Public Access account setting or that keep public ACLs.  
+  *Steps:*
+  1. Read the account-level Block Public Access on each AWS account.
+  2. List buckets with GetPublicAccessBlock and flag any override.
+  3. Scan bucket policies and ACLs for AllUsers or AuthenticatedUsers grants.
+  4. Try a signed-out GetObject on each flagged bucket and record the response.
+  *Example:* `aws s3api get-public-access-block --bucket <name>`  
+  *Expected:* Block Public Access is on at account and bucket, and no bucket grants to AllUsers or AuthenticatedUsers.  
+  *Refs:* cwe: CWE-732, CWE-284; attack: T1530; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security/aws-services/aws-s3-athena-and-glacier-enum
+
+- [ ] **CLD-CFG-032** Check GCS buckets for allUsers and allAuthenticatedUsers access  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find GCS buckets where allUsers or allAuthenticatedUsers hold any role on bucket or object IAM.  
+  *Steps:*
+  1. List buckets in each project and read the bucket IAM policy.
+  2. Flag any binding to allUsers or allAuthenticatedUsers with any role.
+  3. Check the bucket-level PublicAccessPrevention is set to enforced.
+  4. Scan object ACLs if UniformBucketLevelAccess is off and record public objects.
+  *Example:* `gcloud storage buckets get-iam-policy gs://<bucket> --format=json`  
+  *Expected:* No bucket grants to allUsers or allAuthenticatedUsers, PublicAccessPrevention is enforced, and UBLA is on.  
+  *Refs:* cwe: CWE-732; attack: T1530; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/gcp-security/gcp-services/gcp-storage-enum
 
 - [ ] **CLD-CFG-007** Check organization guardrails: SCPs, policy enforcement, tags and delegated admins  
   *Severity if fail:* Medium | *Type:* Config Review  
@@ -440,6 +464,57 @@
 
 ## IAC
 
+- [ ] **CLD-IAC-001** Review who can run and change infrastructure code  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds identities with wide rights to deploy or edit infrastructure.  
+  *Steps:*
+  1. List the people and automation roles that can apply infrastructure changes.
+  2. Check that each role has only the rights its stack needs.
+  3. Check that changes need review and a protected branch.
+  4. Check that the rights granted to created resources are limited.
+  *Example:* `aws iam list-attached-role-policies --role-name <deploy-role>; git log --merges <iac-repo>; checkov -d <iac-dir>`  
+  *Expected:* Deploy roles have limited rights per stack. Changes need review. The resources that the code creates get minimal permissions.  
+  *Refs:* cloud_native_top10: CNAS-1, CNAS-3; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-272; attack: T1578, T1578.005; nist_800_53: CM-3, CM-5, AC-6  
+  *See:* CICD-IAM-001
+
+- [ ] **CLD-IAC-002** Scan infrastructure code for misconfigurations before deploy  
+  *Severity if fail:* Medium | *Type:* Automated  
+  *Objective:* Finds insecure settings in templates before they reach a cloud account.  
+  *Steps:*
+  1. Run an IaC scanner on all templates and modules.
+  2. Review high findings such as public access, open ports and missing encryption.
+  3. Check that failed checks block the merge.
+  4. Compare the scan result to the posture scan of the account.
+  *Example:* `checkov -d <iac-dir>; trivy config <iac-dir>; tfsec <iac-dir>`  
+  *Expected:* Templates have no high findings without a written exception. The scan gates the deploy and matches the live posture.  
+  *Refs:* cloud_native_top10: CNAS-1; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-1188; attack: T1578; nist_800_53: CM-6, SA-11  
+  *See:* CICD-VULN-005
+
+- [ ] **CLD-IAC-003** Check for configuration drift and immutable infrastructure  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds live resources that differ from the code, so manual changes escape review.  
+  *Steps:*
+  1. Run a drift check of the live account against the code.
+  2. List resources that someone changed by hand.
+  3. Check who can change resources outside the pipeline.
+  4. Check that changes replace the resource and do not patch it in place.
+  *Example:* `terraform plan -detailed-exitcode; aws cloudformation detect-stack-drift --stack-name <s>; az deployment group what-if -g <rg> --template-file <t>`  
+  *Expected:* The live state matches the code. Manual changes are blocked or raise an alert. Changes are made by new versions of the resource.  
+  *Refs:* cloud_native_top10: CNAS-1, CNAS-8; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-1188; attack: T1578; nist_800_53: CM-2, CM-3
+
+- [ ] **CLD-IAC-004** Check deploy-time tags, inventory and secrets handling in infrastructure code  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds templates that create untagged resources or place secrets in code and state.  
+  *Steps:*
+  1. Check that templates set owner and purpose tags on every resource.
+  2. Search templates, variables and state for secret values.
+  3. Check that secrets come from a secret store at deploy.
+  4. Check access to state files.
+  *Example:* `checkov -d <iac-dir>; gitleaks detect --source <iac-repo>; grep -rIiE "password|secret|key" <iac-dir>`  
+  *Expected:* Every created resource has tags and an inventory entry. Templates and state hold no secrets, and state files have limited access.  
+  *Refs:* cloud_native_top10: CNAS-8, CNAS-5; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet, Secrets_Management_Cheat_Sheet; cwe: CWE-798; attack: T1552.001; nist_800_53: CM-8, IA-5  
+  *See:* CICD-CRED-003
+
 - [ ] **CLD-IAC-005** Check stack termination protection and toolkit bootstrap version  
   *Severity if fail:* Low | *Type:* Config Review  
   *Objective:* Finds infrastructure stacks that one call can delete, or old bootstrap roles.  
@@ -452,8 +527,285 @@
   *Expected:* Production stacks have termination protection. Toolkit bootstrap is at the current version. The test delete fails.  
   *Refs:* cloud_native_top10: CNAS-4, CNAS-1; tool_check: prowler:aws:cloudformation_stack_cdktoolkit_bootstrap_version, prowler:aws:cloudformation_stacks_termination_protection_enabled; cwe: CWE-1188; attack: T1485, T1578; nist_800_53: CM-3, CP-9; other: Microsoft cloud security benchmark v1 DS-6, Microsoft cloud security benchmark v1 PV-1
 
+- [ ] **CLD-IAC-006** Check Terraform state files for secrets and overbroad access  
+  *Severity if fail:* High | *Type:* Automated, Config Review  
+  *Objective:* Finds state files that hold cleartext credentials or that any engineer can read.  
+  *Steps:*
+  1. List every Terraform backend and the state file location.
+  2. Read the access policy of each backend (bucket policy, workspace role).
+  3. Pull a copy of each state and scan for strings that match secret patterns.
+  4. Confirm state is encrypted at rest and that the bucket blocks public and cross-account reads.
+  *Example:* `terraform state pull | gitleaks detect --no-git -s -; aws s3api get-bucket-policy --bucket <state-bucket>; tfsec --config-file tfsec.yml`  
+  *Expected:* State is encrypted and readable only by the pipeline role and named engineers. State does not carry long-lived secrets.  
+  *Refs:* cloud_native_top10: CNAS-5; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet, Secrets_Management_Cheat_Sheet; cwe: CWE-200, CWE-312; nist_800_53: SC-28, AC-6; other: HashiCorp Terraform state best practices
+
+- [ ] **CLD-IAC-007** Check IaC policy-pack coverage across Checkov, tfsec and Trivy  
+  *Severity if fail:* Medium | *Type:* Automated, Config Review  
+  *Objective:* Finds pipelines that scan IaC with one tool that misses rules the others catch.  
+  *Steps:*
+  1. Read the CI job that scans Terraform, Bicep, CloudFormation or Pulumi.
+  2. List the scanners in use and the rule packs each one runs.
+  3. Run Checkov, tfsec and Trivy config against a known-bad sample and compare the findings.
+  4. Record gaps between the vendor baseline, the CIS Benchmark and the pipeline ruleset.
+  *Example:* `checkov -d infra/ --quiet; tfsec infra/ --soft-fail=false; trivy config infra/`  
+  *Expected:* At least two scanners run on every merge. Rulesets cover the vendor baseline and the CIS benchmark. Gaps are logged and tracked.  
+  *Refs:* cloud_native_top10: CNAS-4; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-1188; nist_800_53: CM-6, CM-7; other: CIS AWS Foundations Benchmark, CIS Azure Foundations Benchmark
+
+- [ ] **CLD-IAC-008** Check policy-as-code evidence with OPA, Sentinel or Conftest  
+  *Severity if fail:* High | *Type:* Automated, Config Review  
+  *Objective:* Finds pipelines without a merge-blocking policy engine, so manual review becomes the only gate.  
+  *Steps:*
+  1. Read the policy engine in use (Rego, Sentinel or Conftest) and the location of the policies.
+  2. List policies that block noncompliant resources at plan or apply time.
+  3. Attempt to merge a change that violates a policy and record the pipeline result.
+  4. Confirm policy exceptions require a documented approval.
+  *Example:* `conftest test --policy policy/ plan.json; opa eval -d policy/ -i input.json "data.terraform.deny"`  
+  *Expected:* Policy as code blocks noncompliant plans at merge time. Exceptions are approved and expire.  
+  *Refs:* cloud_native_top10: CNAS-4; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-284; nist_800_53: CM-3, CM-6; other: CNCF Open Policy Agent documentation, HashiCorp Sentinel policy framework
+
+- [ ] **CLD-IAC-009** Check drift detection between IaC and live cloud state  
+  *Severity if fail:* Medium | *Type:* Automated, Config Review  
+  *Objective:* Finds live infrastructure that no longer matches the committed code, so the review trail is incomplete.  
+  *Steps:*
+  1. Run terraform plan or driftctl against production and record resources that drift.
+  2. Review alerts that fire when drift appears.
+  3. For each drifted resource, confirm an approved change exists.
+  4. Reconcile drift in code and re-apply.
+  *Example:* `terraform plan -detailed-exitcode; driftctl scan --from tfstate://state.tfstate; az deployment group what-if`  
+  *Expected:* Drift is rare, alerted and resolved. Each drifted resource maps to an approved change ticket.  
+  *Refs:* cloud_native_top10: CNAS-4; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-710; nist_800_53: CM-3, CM-8; other: CNCF driftctl project documentation
+
+- [ ] **CLD-IAC-010** Check module provenance, version pinning and registry signing  
+  *Severity if fail:* High | *Type:* Automated, Config Review  
+  *Objective:* Finds pipelines that pull Terraform, Bicep or Pulumi modules from unknown sources or without a pinned version.  
+  *Steps:*
+  1. List every module source and version in the IaC code.
+  2. Confirm each source is an internal registry, a vendor-approved registry or a pinned Git tag with a known fingerprint.
+  3. Confirm the registry verifies the module signature and the publisher identity.
+  4. Attempt to pull an unsigned or unpinned module and confirm the pipeline rejects it.
+  *Example:* `grep -R "source = " infra/ | grep -v "version"; terraform providers mirror -platform=... ./mirror; cosign verify-blob module.tar.gz`  
+  *Expected:* Modules come from approved registries with pinned versions and verified signatures. Unpinned or unsigned modules are blocked.  
+  *Refs:* cloud_native_top10: CNAS-5; cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-494, CWE-1357; nist_800_53: SR-3, SR-4; other: SLSA v1.0 build and source levels, Sigstore cosign verification documentation
+
 
 ## IAM
+
+- [ ] **CLD-IAM-001** Find over-permissive IAM roles and policies  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds identities with wildcard actions or resources and more rights than their task needs.  
+  *Steps:*
+  1. Export all policies and role assignments.
+  2. Find Allow statements with * for action or resource.
+  3. List the identities that can change IAM or create roles.
+  4. Compare actual use with granted rights.
+  *Example:* `aws iam get-account-authorization-details; aws accessanalyzer list-findings; az role assignment list --all; gcloud projects get-iam-policy <p>; prowler aws --services iam`  
+  *Expected:* No identity has wildcard admin rights without a written reason. Each role holds only the actions and resources its task needs.  
+  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-272, CWE-269; attack: T1078.004, T1098.003; nist_800_53: AC-6, AC-2
+
+- [ ] **CLD-IAM-002** Check that workloads use short-lived identities and not stored keys  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds access keys and service credentials that stay valid after a leak.  
+  *Steps:*
+  1. List all access keys, service account keys and client secrets.
+  2. Find keys older than the policy age or never used.
+  3. Check that workloads use role-based or federated credentials.
+  4. Revoke unused keys in a test or after approval.
+  *Example:* `aws iam generate-credential-report; aws iam list-access-keys --user-name <u>; gcloud iam service-accounts keys list --iam-account <sa>; az ad app credential list --id <app>`  
+  *Expected:* Workloads use short-lived credentials from roles or workload identity federation. Remaining static keys are few, rotated and owned.  
+  *Refs:* cloud_native_top10: CNAS-3, CNAS-5; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Secrets_Management_Cheat_Sheet, Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-798, CWE-522; attack: T1078.004, T1552.005; nist_800_53: IA-5, AC-2
+
+- [ ] **CLD-IAM-003** Check human access: SSO, MFA and the root or owner account  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds cloud accounts where people sign in with passwords alone or share admin accounts.  
+  *Steps:*
+  1. Check that people sign in through the central identity provider.
+  2. Check that MFA is on for all console and CLI users.
+  3. Check that the root or owner account has MFA, no keys and a recovery process.
+  4. List local users and shared accounts.
+  *Example:* `aws iam get-account-summary; aws iam list-virtual-mfa-devices; az ad user list --query "[].userPrincipalName"; gcloud organizations get-iam-policy <org>`  
+  *Expected:* All human users sign in with SSO and MFA. The root account has no access keys and is used only for break-glass work.  
+  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Secrets_Management_Cheat_Sheet; cwe: CWE-287; attack: T1078.004, T1136.003; nist_800_53: IA-2, AC-2
+
+- [ ] **CLD-IAM-004** Find stale accounts, roles and external trusts  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds unused identities, old roles and cross-account trusts that give unknown parties access.  
+  *Steps:*
+  1. List identities with no sign-in or API use in the last 90 days.
+  2. List roles with trust to other accounts, external IDs or public principals.
+  3. Check each trust against the list of known partners.
+  4. Remove or restrict the entries that have no owner.
+  *Example:* `aws iam get-credential-report; aws iam list-roles --query "Roles[].AssumeRolePolicyDocument"; aws accessanalyzer list-analyzers; az role assignment list --all --include-inherited`  
+  *Expected:* Every identity and trust has an owner and recent use. Unused identities are removed. Trusts name specific accounts and conditions.  
+  *Refs:* cloud_native_top10: CNAS-3, CNAS-8; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-284, CWE-269; attack: T1078.004, T1136.003, T1098.003; nist_800_53: AC-2, AC-6
+
+- [ ] **CLD-IAM-005** Test for IAM privilege escalation paths  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds identities that can raise their own rights through rights such as policy edit, role pass or key creation.  
+  *Steps:*
+  1. Pick a low-rights test identity.
+  2. List what it can do to IAM, compute and function resources.
+  3. Try actions that attach a stronger policy, pass a role or create a new key.
+  4. Record each path that works.
+  *Example:* `pacu (AWS); aws iam simulate-principal-policy --policy-source-arn <arn> --action-names iam:PassRole iam:AttachUserPolicy`  
+  *Expected:* A low-rights identity cannot raise its rights. Rights to pass roles and edit policies are held by few admins and have conditions.  
+  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-269, CWE-266; attack: T1548.005, T1098.003; nist_800_53: AC-6, AC-5
+
+- [ ] **CLD-IAM-006** Test microservice and cloud API endpoints for missing authentication  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds internal APIs and managed service endpoints that answer without credentials.  
+  *Steps:*
+  1. List API gateway routes, function URLs and service endpoints.
+  2. Call each one with no credentials.
+  3. Call each internal service directly, skipping the gateway.
+  4. Record each response that returns data.
+  *Example:* `curl -i https://<endpoint>/<path>; aws apigateway get-rest-apis; aws lambda list-function-url-configs --function-name <f>; az functionapp function show --name <f> -g <rg> -n <fn>`  
+  *Expected:* Every endpoint needs authentication and authorization. Calls without valid credentials return 401 or 403.  
+  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Microservices_Security_Cheat_Sheet, Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-306, CWE-862; attack: T1190; nist_800_53: IA-2, AC-3  
+  *See:* API-MSVC-001, API-MSVC-004
+
+- [ ] **CLD-IAM-023** Test Entra ID device code flow for phishing exposure  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find tenants that allow device code flow for all apps and lack Conditional Access on authorization endpoints.  
+  *Steps:*
+  1. List Entra applications that allow device code grant through Microsoft Graph.
+  2. Start a device code flow on a test tenant and read the user_code and verification_uri.
+  3. Send the user_code to a lab victim and record the access token on approval.
+  4. Check Conditional Access for rules that block device code on high-privilege accounts.
+  *Example:* `curl -X POST https://login.microsoftonline.com/{tenant}/oauth2/v2.0/devicecode -d 'client_id={id}&scope=https://graph.microsoft.com/.default'`  
+  *Expected:* Device code is off by default, high-privilege apps block it, and CA blocks new-device token issuance.  
+  *Refs:* cwe: CWE-290, CWE-287; attack: T1566.002, T1078.004; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-unauthenticated-enum-and-initial-entry
+
+- [ ] **CLD-IAM-024** Test Azure apps for Managed Identity SSRF to IMDS  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find Azure web apps and functions that fetch user URLs and reach the Managed Identity metadata endpoint.  
+  *Steps:*
+  1. Find fetch endpoints on the app that accept a user-supplied URL.
+  2. Submit http://169.254.169.254/metadata/identity/oauth2/token with api-version and resource query as the URL.
+  3. Read the response for an access_token field returned by the IMDS endpoint.
+  4. Check the app config for Metadata header requirement and for egress rules.
+  *Example:* `curl -X POST https://app.example/fetch -d 'url=http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/'`  
+  *Expected:* The app blocks requests to 169.254.169.254 and IMDS requires the Metadata true header on every call.  
+  *Refs:* cwe: CWE-918; attack: T1552.005, T1078.004; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-services
+
+- [ ] **CLD-IAM-025** Test Azure Storage SAS tokens for over-broad scope  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find Storage accounts that issue SAS tokens with container-wide permissions or long expiry.  
+  *Steps:*
+  1. List SAS token issuance events from the last 30 days in Azure Monitor.
+  2. Parse each SAS for signedResource, signedPermission and signedExpiry fields.
+  3. Flag any SAS with permissions beyond read on a specific blob or expiry past 24 hours.
+  4. Check for Stored Access Policies instead of ad-hoc user-delegation SAS.
+  *Example:* `az storage account generate-sas --permissions rwdlacup --expiry 2030-01-01 — flag as over-broad`  
+  *Expected:* SAS tokens use short expiry, least privilege, and a Stored Access Policy anchors revocation.  
+  *Refs:* cwe: CWE-732, CWE-285; attack: T1552.001, T1530; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-services
+
+- [ ] **CLD-IAM-026** Check Azure Key Vault access model and least privilege  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find Key Vaults in access-policy mode or that grant data-plane rights to broad groups.  
+  *Steps:*
+  1. List Key Vaults and read EnableRbacAuthorization on each one.
+  2. For RBAC mode, list role assignments at vault scope and flag Key Vault Secrets User at subscription scope.
+  3. For access-policy mode, list each policy and flag Get, List, Decrypt or Unwrap-Key to non-admin.
+  4. Check Soft-delete and Purge-protection are on for every production vault.
+  *Example:* `az keyvault show --name <vault> | jq .properties.enableRbacAuthorization`  
+  *Expected:* Vaults use RBAC, data-plane rights go to small groups, Soft-delete and Purge-protection are on.  
+  *Refs:* cwe: CWE-732, CWE-285; attack: T1552.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-services
+
+- [ ] **CLD-IAM-027** Test Entra ID against OAuth illicit consent apps  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find tenants where any user can consent to third-party apps that request Mail.Read or Files.Read.  
+  *Steps:*
+  1. Read the tenant user-consent setting through the authorizationPolicy Graph endpoint.
+  2. Submit a lab OAuth app that asks for Mail.Read and Files.Read and record the consent screen.
+  3. Confirm a standard user can grant consent without admin review.
+  4. Read the audit log for Add app role assignment events on sensitive scopes.
+  *Example:* `GET /policies/authorizationPolicy — permissionGrantPolicyIdsAssignedToDefaultUserRole should be empty`  
+  *Expected:* Standard users cannot consent to third-party apps, admin consent workflow is on, and the audit log fires.  
+  *Refs:* cwe: CWE-285, CWE-287; attack: T1528, T1550.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-persistence
+
+- [ ] **CLD-IAM-028** Test Conditional Access for legacy auth and ROPC bypass  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find CA policies that scope to Browser only or that let the ROPC flow skip MFA.  
+  *Steps:*
+  1. List CA policies and flag any that scope to Browser only, not to All Client Apps.
+  2. Try POP, IMAP or SMTP AUTH against the tenant with test credentials.
+  3. Try an ROPC token request and record whether it gets a token without MFA.
+  4. Check Sign-in logs for legacy auth usage over the last 30 days.
+  *Example:* `curl -X POST https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token -d 'grant_type=password&client_id=<id>&username=<u>&password=<p>&scope=<s>'`  
+  *Expected:* All CA policies apply to all client apps, legacy auth is off, and ROPC flows need MFA.  
+  *Refs:* cwe: CWE-287, CWE-308; attack: T1078.004, T1110; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-lateral-movement-cloud-on-prem
+
+- [ ] **CLD-IAM-029** Test Azure DevOps service connections for over-broad OIDC trust  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find federated credentials on Entra app registrations that trust any project or branch in Azure DevOps.  
+  *Steps:*
+  1. List federatedIdentityCredentials for each app registration through Graph.
+  2. Read subject, issuer and audience on each credential.
+  3. Flag any subject that uses wildcards or trusts any project or branch.
+  4. Check that the trusted service connection locks down pipelines and approval.
+  *Example:* `GET /applications/{id}/federatedIdentityCredentials — subject should be sc://org/project/connection`  
+  *Expected:* Each federated credential binds to one ADO service connection with issuer and audience pinned.  
+  *Refs:* cwe: CWE-285, CWE-284; attack: T1078.004, T1098.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-ci-cd
+
+- [ ] **CLD-IAM-030** Check AD Connect sync account rights and MSOL privileges  
+  *Severity if fail:* Critical | *Type:* Manual, Config Review  
+  *Objective:* Find hybrid tenants where the on-prem AD Connect sync account has broad rights that reach cloud admin.  
+  *Steps:*
+  1. Find the AD Connect server and the on-prem MSOL_ account.
+  2. List rights of MSOL_ against AD, including DCSync replication rights.
+  3. List Entra directory roles that bind to the sync account in the cloud tenant.
+  4. Check that the sync server is a Tier 0 asset with admin-tier logons only.
+  *Example:* `Get-ADUser -Filter 'samAccountName -like "MSOL_*"' ; Get-AzureADDirectoryRole`  
+  *Expected:* AD Connect runs on Tier 0, MSOL_ rights are limited, and no human Entra role lives on the sync account.  
+  *Refs:* cwe: CWE-269, CWE-732; attack: T1078.002, T1003; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/azure-security/az-lateral-movement-cloud-on-prem
+
+- [ ] **CLD-IAM-031** Test EC2 instances for IMDSv2 required mode  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find EC2 instances that still answer IMDSv1 queries and leak role credentials through SSRF.  
+  *Steps:*
+  1. List EC2 instances and read HttpTokens and HttpEndpoint on each.
+  2. Send an IMDSv1 GET to http://169.254.169.254/latest/meta-data/iam/security-credentials/ from a test host.
+  3. Repeat with IMDSv2 token flow and compare the response.
+  4. Check that HttpTokens is set to required and HttpPutResponseHopLimit is 1.
+  *Example:* `aws ec2 describe-instances --query 'Reservations[*].Instances[*].MetadataOptions'`  
+  *Expected:* Every instance sets HttpTokens required and the IMDSv1 call returns 401.  
+  *Refs:* cwe: CWE-306, CWE-918; attack: T1552.005; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security
+
+- [ ] **CLD-IAM-032** Test STS AssumeRole chains for principal and external-id drift  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Find roles whose trust policy allows wide principals, skips external id, or runs deep chains that erase caller identity.  
+  *Steps:*
+  1. List IAM roles and read each AssumeRolePolicyDocument.
+  2. Flag Principal set to * or Service without a scoped condition.
+  3. Flag cross-account trust without an ExternalId or MFA condition.
+  4. Trace multi-hop chains in CloudTrail and record the final session-name.
+  *Example:* `aws iam list-roles --query 'Roles[*].{A:RoleName,P:AssumeRolePolicyDocument}' > roles.json`  
+  *Expected:* Every cross-account trust requires ExternalId, Principal is scoped, and chains do not erase the origin identity.  
+  *Refs:* cwe: CWE-284, CWE-287; attack: T1098.001, T1550.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security/aws-privilege-escalation
+
+- [ ] **CLD-IAM-033** Test GCP Workload Identity Federation trust conditions  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find Workload Identity Pools that trust any external subject or that skip attribute conditions on the issuer.  
+  *Steps:*
+  1. List Workload Identity Pools and their providers with gcloud.
+  2. Read the attribute mapping and attribute condition on each provider.
+  3. Flag providers that map attribute.sub to google.sub without an attribute condition.
+  4. Check the IAM policy on each service account and flag broad workloadIdentityUser bindings.
+  *Example:* `gcloud iam workload-identity-pools providers describe <prov> --workload-identity-pool=<pool> --location=global`  
+  *Expected:* Every provider sets an attribute condition and the service account binding is scoped to one subject.  
+  *Refs:* cwe: CWE-285, CWE-287; attack: T1078.004, T1098.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/gcp-security
+
+- [ ] **CLD-IAM-034** Test GCE instances for metadata v1 header and SSH keys  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find GCE instances with legacy metadata endpoints on or that keep project-wide SSH keys.  
+  *Steps:*
+  1. List instances and read the Metadata-Flavor requirement and legacy endpoint setting.
+  2. Send a GET to http://metadata.google.internal/computeMetadata/v1/ with and without Metadata-Flavor Google.
+  3. Check the instance config for block-project-ssh-keys set to true.
+  4. List serviceAccounts.scopes on each instance and flag cloud-platform scope.
+  *Example:* `gcloud compute instances describe <inst> --format='value(metadata.items)'`  
+  *Expected:* Legacy metadata is off, Metadata-Flavor header is required, and project SSH keys are blocked per instance.  
+  *Refs:* cwe: CWE-306, CWE-918; attack: T1552.005; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/gcp-security/gcp-services
 
 - [ ] **CLD-IAM-007** Check that the root account has no keys and a hardware MFA  
   *Severity if fail:* Critical | *Type:* Config Review  
@@ -663,7 +1015,134 @@
   *Refs:* cloud_native_top10: CNAS-3; tool_check: prowler:azure:aiservices_account_local_auth_disabled, prowler:azure:aks_cluster_local_accounts_disabled, prowler:azure:aks_cluster_rbac_enabled, prowler:azure:cosmosdb_account_use_aad_and_rbac, prowler:azure:postgresql_flexible_server_entra_id_authentication_enabled, prowler:azure:sqlserver_azuread_administrator_enabled, prowler:azure:storage_account_key_access_disabled, prowler:azure:storage_default_to_entra_authorization_enabled; cwe: CWE-287; attack: T1078.004, T1552.001; nist_800_53: IA-2, AC-3; other: Microsoft cloud security benchmark v1 IM-1, Microsoft cloud security benchmark v1 IM-3
 
 
+## INJ
+
+- [ ] **CLD-INJ-001** List all event sources that feed code and treat each as untrusted  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds event paths such as storage triggers, queues and topics that carry attacker-controlled data.  
+  *Steps:*
+  1. List functions, workers and services that react to events.
+  2. Map each event source: API call, object upload, queue, topic, IoT message or schedule.
+  3. Mark which fields an outside party controls, such as object names and metadata.
+  4. Rank sources by exposure.
+  *Example:* `aws lambda list-event-source-mappings; aws s3api get-bucket-notification-configuration --bucket <b>; gcloud eventarc triggers list; az eventgrid topic list`  
+  *Expected:* Every event source is listed with its owner and the fields that outside parties control. Each handler validates these fields.  
+  *Refs:* cloud_native_top10: CNAS-2; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-20; attack: T1648; nist_800_53: SI-10
+
+- [ ] **CLD-INJ-002** Send crafted values through event fields to the handlers  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds handlers that pass event data into commands, queries or templates without checks.  
+  *Steps:*
+  1. Create a test object with a name that holds shell and SQL meta characters.
+  2. Send a queue message with the same values in each field.
+  3. Watch the handler logs and downstream systems for errors or changed behavior.
+  4. Send oversize, wrong type and extra fields.
+  *Example:* `aws s3 cp test.txt "s3://<b>/a;id;.txt"; aws sqs send-message --queue-url <q> --message-body "{\"id\":\"1 OR 1=1\"}"; gcloud pubsub topics publish <t> --message "<payload>"`  
+  *Expected:* Handlers reject or neutralize malformed values. No command runs, no query changes, and errors show no internals.  
+  *Refs:* cloud_native_top10: CNAS-2; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-20, CWE-78, CWE-89; attack: T1648, T1059.009; nist_800_53: SI-10  
+  *See:* WEB-INJ-001, WEB-INJ-014, WEB-INJ-025
+
+- [ ] **CLD-INJ-003** Check input validation, parameterized access and least rights in handlers  
+  *Severity if fail:* High | *Type:* Code Review  
+  *Objective:* Finds handler code that builds queries or commands from event data, with roles that make the damage worse.  
+  *Steps:*
+  1. Read the handler code for string-built queries and shell calls.
+  2. Check for allow-list validation of type, length and format.
+  3. Check that data access uses parameterized calls.
+  4. Check that the handler role cannot reach other data.
+  *Example:* `semgrep --config auto <handler-dir>; grep -rnE "os.system|subprocess|exec\(|eval\(" <handler-dir>`  
+  *Expected:* Handlers validate input with allow-lists and use parameterized access. The role limits the damage of a flaw.  
+  *Refs:* cloud_native_top10: CNAS-2; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-20, CWE-89, CWE-78; attack: T1648; nist_800_53: SI-10, AC-6  
+  *See:* WEB-INJ-004
+
+- [ ] **CLD-INJ-004** Check message and event integrity in queues, topics and buses  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds messaging systems where any writer can inject events that other services trust.  
+  *Steps:*
+  1. List who can publish to each queue, topic and event bus.
+  2. Check the access policies for public or wide principals.
+  3. Publish a forged event with a test identity that has no rights.
+  4. Check that consumers check the source and format.
+  *Example:* `aws sqs get-queue-attributes --queue-url <q> --attribute-names Policy; aws sns get-topic-attributes --topic-arn <t>; gcloud pubsub topics get-iam-policy <t>`  
+  *Expected:* Only named producers can publish. Consumers check source and message format, and a forged message is rejected.  
+  *Refs:* cloud_native_top10: CNAS-2, CNAS-3; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-345, CWE-862; attack: T1648; nist_800_53: SI-10, AC-3
+
+
 ## LOG
+
+- [ ] **CLD-LOG-001** Check that audit logs are on in every account and region  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds accounts and regions where cloud API activity leaves no record.  
+  *Steps:*
+  1. List all accounts, subscriptions, projects and regions in use.
+  2. Check that the audit trail is on for each, with management and data events.
+  3. Make a test change and find its record.
+  4. Check that the record shows identity, source address and time.
+  *Example:* `aws cloudtrail describe-trails; aws cloudtrail get-trail-status --name <t>; az monitor diagnostic-settings subscription list; gcloud logging sinks list`  
+  *Expected:* Audit logs cover all accounts and regions. The test change appears with identity, source address and time.  
+  *Refs:* cloud_native_top10: CNAS-10; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Logging_Cheat_Sheet; cwe: CWE-778; attack: T1685.002, T1651; nist_800_53: AU-2, AU-12
+
+- [ ] **CLD-LOG-002** Check protection and retention of cloud logs  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds logs that an attacker with account access can edit or delete.  
+  *Steps:*
+  1. Find the storage target of each log source.
+  2. Check that the target is in a separate account with write-once or locked storage.
+  3. Check who can delete or change the logs and the log settings.
+  4. Check the retention time against the rules.
+  *Example:* `aws cloudtrail get-trail --name <t> --query Trail.LogFileValidationEnabled; aws s3api get-object-lock-configuration --bucket <b>; gcloud logging buckets list`  
+  *Expected:* Logs go to a separate protected store with integrity checks. Few identities can change or delete logs, and retention meets the rules.  
+  *Refs:* cloud_native_top10: CNAS-10; cheatsheet: Logging_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet, Network_Segmentation_Cheat_Sheet; cwe: CWE-778; attack: T1685.002, T1070; nist_800_53: AU-9, AU-11
+
+- [ ] **CLD-LOG-003** Check network flow, DNS and load balancer logs  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds networks where traffic between services and to the Internet cannot be traced.  
+  *Steps:*
+  1. List VPCs, subnets and load balancers.
+  2. Check that flow logs, DNS logs and access logs are on.
+  3. Make a test connection between two services.
+  4. Find it in the logs.
+  *Example:* `aws ec2 describe-flow-logs; az network watcher flow-log list -l <region>; gcloud compute networks subnets describe <s> --format="value(logConfig)"`  
+  *Expected:* Flow, DNS and load balancer logs are on for all networks. The test connection appears in the log.  
+  *Refs:* cloud_native_top10: CNAS-10, CNAS-6; cheatsheet: Logging_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-778; attack: T1046, T1048; nist_800_53: AU-2, AU-12
+
+- [ ] **CLD-LOG-004** Test alerts for security events and cost or usage anomalies  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds environments where known attack steps raise no alert.  
+  *Steps:*
+  1. List the alert rules for sign-in, IAM change, log change, key use and storage policy change.
+  2. Do a test action for each rule in a test account.
+  3. Check that the alert reaches the response team.
+  4. Check alerts for unusual usage of compute, functions, databases and cost.
+  *Example:* `aws cloudwatch describe-alarms; aws events list-rules; aws budgets describe-budgets --account-id <id>; az monitor activity-log alert list; gcloud alpha monitoring policies list`  
+  *Expected:* Each test action raises an alert in the agreed time. Alerts for usage and cost anomalies exist and have an owner.  
+  *Refs:* cloud_native_top10: CNAS-10, CNAS-9; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Logging_Cheat_Sheet; cwe: CWE-778; attack: T1685.002, T1496; nist_800_53: AU-6, SI-4  
+  *See:* WEB-LOG-014
+
+- [ ] **CLD-LOG-005** Check that logs hold no secrets and that time sources agree  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds logs that expose credentials or cannot be matched across systems.  
+  *Steps:*
+  1. Search sample logs of functions, gateways and agents for tokens and keys.
+  2. Check the field list against the log standard.
+  3. Compare timestamps of one request across three systems.
+  4. Check the time sync setting of the hosts.
+  *Example:* `grep -rIiE "password|token|secret|authorization" <log-sample>; compare timestamps of one correlation ID`  
+  *Expected:* Logs hold no credentials or protected personal data. Timestamps agree and every record carries a correlation ID.  
+  *Refs:* cloud_native_top10: CNAS-10; cheatsheet: Logging_Cheat_Sheet, Microservices_Security_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-532; attack: T1552.001; nist_800_53: AU-3  
+  *See:* WEB-LOG-006
+
+- [ ] **CLD-LOG-018** Check CloudTrail organization trail and immutable S3 storage  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find AWS accounts that lack an organization-wide CloudTrail or whose log bucket allows deletes and overwrites.  
+  *Steps:*
+  1. Run aws cloudtrail describe-trails and confirm IsOrganizationTrail is true for at least one trail.
+  2. Check the trail covers management and read-write events and that log file validation is on.
+  3. Inspect the destination S3 bucket for Object Lock, versioning and MFA delete.
+  4. Audit IAM for any principal that can call StopLogging or DeleteTrail.
+  *Example:* `aws cloudtrail describe-trails --include-shadow-trails ; aws s3api get-object-lock-configuration --bucket <trail-bucket>`  
+  *Expected:* An org trail covers all regions, log file validation is on, and the bucket uses Object Lock and versioning.  
+  *Refs:* cwe: CWE-778, CWE-693; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security/aws-services/aws-cloudtrail-enum
 
 - [ ] **CLD-LOG-006** Check that threat detection runs in all regions under a central admin  
   *Severity if fail:* High | *Type:* Config Review  
@@ -814,6 +1293,80 @@
 
 ## NET
 
+- [ ] **CLD-NET-001** Check the network is split into frontend, middleware and backend zones  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds flat networks where a breach of a web server gives direct access to databases and key stores.  
+  *Steps:*
+  1. Get the network diagram and the list of VPCs and subnets.
+  2. Map each system to a zone: frontend, middleware or backend.
+  3. Check the rules between zones and the allowed flows.
+  4. From a frontend host, try to reach a backend host.
+  *Example:* `aws ec2 describe-subnets; aws ec2 describe-route-tables; az network vnet list; gcloud compute networks subnets list; nmap -Pn -p <db-port> <backend-host>`  
+  *Expected:* Frontend hosts cannot reach backend systems directly. Each flow between zones is allowed by a written rule.  
+  *Refs:* cloud_native_top10: CNAS-6; cheatsheet: Network_Segmentation_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-923, CWE-668; attack: T1046; nist_800_53: SC-7, AC-4
+
+- [ ] **CLD-NET-002** Find internal services that the Internet can reach  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds microservices, admin tools and queues exposed by load balancers, public IPs or function URLs.  
+  *Steps:*
+  1. List all public IP addresses, load balancers and public endpoints.
+  2. Map each one to a service and an owner.
+  3. Scan the public addresses for open ports.
+  4. Mark each endpoint that is not meant to be public.
+  *Example:* `aws ec2 describe-addresses; aws elbv2 describe-load-balancers --query "LoadBalancers[?Scheme==\`internet-facing\`]"; az network public-ip list; gcloud compute addresses list; nmap -sV <ip>`  
+  *Expected:* Only reviewed edge services are public. Internal services use private addresses or private endpoints.  
+  *Refs:* cloud_native_top10: CNAS-6, CNAS-8; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Network_Segmentation_Cheat_Sheet, Microservices_Security_Cheat_Sheet; cwe: CWE-668; attack: T1190, T1133; nist_800_53: SC-7, CM-7
+
+- [ ] **CLD-NET-003** Check egress filtering and monitoring of traffic to unknown domains  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds workloads that can send data to any Internet host with no record.  
+  *Steps:*
+  1. List egress routes, NAT gateways and egress firewall rules.
+  2. From a test workload, connect to an unlisted external domain.
+  3. Check for DNS and flow logs of the connection.
+  4. Check for an alert on traffic to unknown or bad domains.
+  *Example:* `aws ec2 describe-nat-gateways; aws network-firewall list-firewalls; curl -m 3 https://example.org (from a test workload); query flow logs for the connection`  
+  *Expected:* Egress is limited to approved destinations. The test connection fails or raises an alert, and flow logs show the connection.  
+  *Refs:* cloud_native_top10: CNAS-6, CNAS-10; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Network_Segmentation_Cheat_Sheet; cwe: CWE-923; attack: T1048, T1071; nist_800_53: SC-7, SI-4
+
+- [ ] **CLD-NET-004** Check hardening of the instance metadata service  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds compute resources whose metadata service gives role credentials to any local process or to SSRF.  
+  *Steps:*
+  1. List all VMs and nodes with their metadata settings.
+  2. Find resources that allow the old metadata version without a session token.
+  3. Check the hop limit for container hosts.
+  4. From a test workload, request the metadata address.
+  *Example:* `aws ec2 describe-instances --query "Reservations[].Instances[].[InstanceId,MetadataOptions.HttpTokens,MetadataOptions.HttpPutResponseHopLimit]"; curl -m 3 http://169.254.169.254/latest/meta-data/ (test host)`  
+  *Expected:* All compute resources require session-token metadata access (IMDSv2) and the old version is off. Workloads cannot read role credentials without a token.  
+  *Refs:* cloud_native_top10: CNAS-6, CNAS-3; cheatsheet: Server_Side_Request_Forgery_Prevention_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-918, CWE-668; attack: T1552.005; nist_800_53: AC-6, SC-7  
+  *See:* API-SSRF-007, K8S-LAT-003
+
+- [ ] **CLD-NET-005** Check TLS and authentication on traffic between services  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds east-west traffic that is plaintext or accepts any caller.  
+  *Steps:*
+  1. List the service-to-service connections from the diagram.
+  2. Capture traffic between two test services.
+  3. Check for TLS and for mutual authentication or signed tokens.
+  4. Send a call with no valid identity.
+  *Example:* `tcpdump -i any -A port <port> (test hosts); openssl s_client -connect <svc>:<port>; curl -v http://<svc>:<port>`  
+  *Expected:* Service traffic uses TLS with mutual authentication or validated signed tokens. A call with no valid identity is rejected.  
+  *Refs:* cloud_native_top10: CNAS-6, CNAS-3; cheatsheet: Microservices_Security_Cheat_Sheet, Network_Segmentation_Cheat_Sheet; cwe: CWE-319, CWE-306; attack: T1071; nist_800_53: SC-8, IA-3  
+  *See:* API-CONF-001, API-MSVC-004
+
+- [ ] **CLD-NET-006** Check WAF and DDoS protection at internet-facing endpoints  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds public endpoints with no web filter or protection against traffic floods.  
+  *Steps:*
+  1. List all internet-facing applications and CDNs.
+  2. Check that a WAF with managed rules is attached to each.
+  3. Check custom rules for sensitive routes and rate limits.
+  4. Check that DDoS protection is on based on the risk of the application.
+  *Example:* `aws wafv2 list-web-acls --scope REGIONAL; aws shield describe-subscription; az network application-gateway waf-policy list; gcloud compute security-policies list`  
+  *Expected:* Each public application has a WAF in block mode with custom rules and rate limits. DDoS protection follows the application risk.  
+  *Refs:* cloud_native_top10: CNAS-6, CNAS-9; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Denial_of_Service_Cheat_Sheet; cwe: CWE-770; attack: T1498, T1190; nist_800_53: SC-5, SC-7
+
 - [ ] **CLD-NET-007** Check CDN origin access, dangling origins and edge settings  
   *Severity if fail:* Medium | *Type:* Config Review  
   *Objective:* Finds CDN origins that anyone can reach directly or that point to buckets nobody owns.  
@@ -917,418 +1470,9 @@
   *Refs:* cloud_native_top10: CNAS-3; tool_check: prowler:aws:sagemaker_notebook_instance_root_access_disabled, prowler:gcp:vertexai_workbench_instance_auto_upgrade_enabled, prowler:gcp:vertexai_workbench_instance_file_download_disabled, prowler:gcp:vertexai_workbench_instance_root_access_disabled, prowler:gcp:vertexai_workbench_instance_terminal_access_disabled; cwe: CWE-250; attack: T1059, T1048; nist_800_53: AC-6, CM-7; other: Microsoft cloud security benchmark v1 PA-7, Microsoft cloud security benchmark v1 PV-3
 
 
-## SEC
+## QUOTA
 
-- [ ] **CLD-SEC-006** Check KMS key use, deletion state, multi-region keys and enclave attestation  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds unused keys, keys set for deletion and keys with weak attestation conditions.  
-  *Steps:*
-  1. List all keys with state and last use.
-  2. Find unused keys and keys pending deletion.
-  3. Find multi-region keys and the reason for each.
-  4. Read key policies for attestation conditions.
-  5. Check that debug mode enclaves cannot use the key.
-  *Example:* `aws kms list-keys; aws kms describe-key --key-id <k>; aws kms get-key-policy --key-id <k> --policy-name default; aws kms list-grants --key-id <k>; prowler aws --services kms`  
-  *Expected:* Unused keys are removed after review. No key is set for deletion without approval. Key policies need attestation and block debug enclaves.  
-  *Refs:* cloud_native_top10: CNAS-5; tool_check: prowler:aws:kms_cmk_are_used, prowler:aws:kms_cmk_not_deleted_unintentionally, prowler:aws:kms_cmk_not_multi_region, prowler:aws:kms_key_enclave_attestation_bypassable_path, prowler:aws:kms_key_enclave_attestation_no_deployment_binding, prowler:aws:kms_key_enclave_attestation_not_enforced, prowler:aws:kms_key_enclave_attestation_pcr_mismatch, prowler:aws:kms_key_enclave_attestation_unknown_image, prowler:aws:kms_key_enclave_debug_attestation_detected; cwe: CWE-311; attack: T1485, T1553; nist_800_53: SC-12, SC-28; other: Microsoft cloud security benchmark v1 DP-6, Microsoft cloud security benchmark v1 DP-8
-
-
-## SRV
-
-- [ ] **CLD-SRV-007** Check function dead letter queues and cross-account layers  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds functions that lose failed events or load code layers from outside accounts.  
-  *Steps:*
-  1. List all functions and their layers.
-  2. Find layers owned by other accounts.
-  3. Check that each async function has a dead letter queue or failure target.
-  4. Send a failing event to a test function.
-  *Example:* `aws lambda list-functions; aws lambda get-function --function-name <f> --query "Configuration.[Layers,DeadLetterConfig]"; prowler aws --check awslambda_function_no_dead_letter_queue awslambda_function_using_cross_account_layers`  
-  *Expected:* Layers come from trusted accounts only. Failed events go to a dead letter queue with an alert. The failing test event is stored and alerted.  
-  *Refs:* cloud_native_top10: CNAS-4, CNAS-2; tool_check: prowler:aws:awslambda_function_no_dead_letter_queue, prowler:aws:awslambda_function_using_cross_account_layers; cwe: CWE-829; attack: T1648, T1195.002; nist_800_53: SI-7, SR-3; other: Microsoft cloud security benchmark v1 PV-3
-
-- [ ] **CLD-SRV-008** Check client certificates and cache encryption on API gateways  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds API stages that send unauthenticated calls to backends or cache clear text data.  
-  *Steps:*
-  1. List API stages.
-  2. Check that stages use a client certificate to the backend.
-  3. Check that the stage cache is encrypted.
-  4. Call the backend directly without the certificate.
-  *Example:* `aws apigateway get-stage --rest-api-id <id> --stage-name <s> --query "[clientCertificateId,cacheClusterEnabled]"; aws apigateway get-rest-apis; curl -i https://<backend>/; prowler aws --services apigateway`  
-  *Expected:* The backend accepts calls with the gateway certificate only. The stage cache is encrypted. The direct call is denied.  
-  *Refs:* cloud_native_top10: CNAS-3; tool_check: prowler:aws:apigateway_restapi_cache_encrypted, prowler:aws:apigateway_restapi_client_certificate_enabled; cwe: CWE-306; attack: T1190; nist_800_53: SC-8, SC-28; other: Microsoft cloud security benchmark v1 NS-2, Microsoft cloud security benchmark v1 IM-4
-
-- [ ] **CLD-SRV-009** Check container task definitions for privilege, host sharing and root file system  
-  *Severity if fail:* High | *Type:* Config Review, Code Review  
-  *Objective:* Finds tasks that run privileged, share the host or write to the root file system.  
-  *Steps:*
-  1. List the task definitions in use.
-  2. Find privileged containers.
-  3. Find host network and host process sharing.
-  4. Check that the root file system is read-only.
-  5. Check that logging is on.
-  *Example:* `aws ecs list-task-definitions; aws ecs describe-task-definition --task-definition <t> --query "taskDefinition.[networkMode,pidMode,containerDefinitions[].[privileged,readonlyRootFilesystem]]"; prowler aws --services ecs`  
-  *Expected:* No task is privileged or shares the host. Root file systems are read-only. Logging is on for every container.  
-  *Refs:* cloud_native_top10: CNAS-1; tool_check: prowler:aws:ecs_task_definitions_containers_readonly_access, prowler:aws:ecs_task_definitions_host_namespace_not_shared, prowler:aws:ecs_task_definitions_host_networking_mode_users, prowler:aws:ecs_task_definitions_no_privileged_containers; cwe: CWE-250; attack: T1611, T1610; nist_800_53: CM-7, AC-6; other: Microsoft cloud security benchmark v1 PV-3
-
-
-## SUP
-
-- [ ] **CLD-SUP-005** Check image tag immutability and lifecycle rules in registries  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds registries where a tag can point to a new image or old images pile up.  
-  *Steps:*
-  1. List the repositories.
-  2. Check that tag immutability is on.
-  3. Check that a lifecycle policy removes old images.
-  4. Push a changed image to an existing tag in a test repository.
-  *Example:* `aws ecr describe-repositories --query "repositories[].[repositoryName,imageTagMutability]"; aws ecr get-lifecycle-policy --repository-name <r>; prowler aws --services ecr`  
-  *Expected:* Tags are immutable. Lifecycle rules remove old images. The push to an existing tag fails.  
-  *Refs:* cloud_native_top10: CNAS-4; tool_check: prowler:aws:ecr_repositories_lifecycle_policy_enabled, prowler:aws:ecr_repositories_tag_immutability; cwe: CWE-494; attack: T1525, T1195.002; nist_800_53: CM-2, SI-7; other: Microsoft cloud security benchmark v1 DS-2, Microsoft cloud security benchmark v1 AM-3
-
-- [ ] **CLD-SUP-006** Check database vulnerability assessment scans and reports  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds databases with no recurring vulnerability scan or no report recipient.  
-  *Steps:*
-  1. List the managed database servers.
-  2. Check that vulnerability assessment is on.
-  3. Check that scans run each week.
-  4. Check that reports go to the admins.
-  5. Open the latest report and examine the findings.
-  *Example:* `az sql server va-setting show -g <rg> -n <s>; az sql db threat-policy show -g <rg> -s <s> -n <d>; prowler azure --services sqlserver`  
-  *Expected:* Vulnerability assessment runs on a schedule. Reports go to the admins. Open findings have an owner and a due date.  
-  *Refs:* cloud_native_top10: CNAS-7; tool_check: prowler:azure:sqlserver_va_emails_notifications_admins_enabled, prowler:azure:sqlserver_va_periodic_recurring_scans_enabled, prowler:azure:sqlserver_va_scan_reports_configured, prowler:azure:sqlserver_vulnerability_assessment_enabled; cwe: CWE-1188; attack: T1190; nist_800_53: RA-5, SI-2; other: Microsoft cloud security benchmark v1 PV-5, Microsoft cloud security benchmark v1 PV-6
-
-
-## IAC
-
-- [ ] **CLD-IAC-001** Review who can run and change infrastructure code  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds identities with wide rights to deploy or edit infrastructure.  
-  *Steps:*
-  1. List the people and automation roles that can apply infrastructure changes.
-  2. Check that each role has only the rights its stack needs.
-  3. Check that changes need review and a protected branch.
-  4. Check that the rights granted to created resources are limited.
-  *Example:* `aws iam list-attached-role-policies --role-name <deploy-role>; git log --merges <iac-repo>; checkov -d <iac-dir>`  
-  *Expected:* Deploy roles have limited rights per stack. Changes need review. The resources that the code creates get minimal permissions.  
-  *Refs:* cloud_native_top10: CNAS-1, CNAS-3; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-272; attack: T1578, T1578.005; nist_800_53: CM-3, CM-5, AC-6  
-  *See:* CICD-IAM-001
-
-- [ ] **CLD-IAC-002** Scan infrastructure code for misconfigurations before deploy  
-  *Severity if fail:* Medium | *Type:* Automated  
-  *Objective:* Finds insecure settings in templates before they reach a cloud account.  
-  *Steps:*
-  1. Run an IaC scanner on all templates and modules.
-  2. Review high findings such as public access, open ports and missing encryption.
-  3. Check that failed checks block the merge.
-  4. Compare the scan result to the posture scan of the account.
-  *Example:* `checkov -d <iac-dir>; trivy config <iac-dir>; tfsec <iac-dir>`  
-  *Expected:* Templates have no high findings without a written exception. The scan gates the deploy and matches the live posture.  
-  *Refs:* cloud_native_top10: CNAS-1; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-1188; attack: T1578; nist_800_53: CM-6, SA-11  
-  *See:* CICD-VULN-005
-
-- [ ] **CLD-IAC-003** Check for configuration drift and immutable infrastructure  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds live resources that differ from the code, so manual changes escape review.  
-  *Steps:*
-  1. Run a drift check of the live account against the code.
-  2. List resources that someone changed by hand.
-  3. Check who can change resources outside the pipeline.
-  4. Check that changes replace the resource and do not patch it in place.
-  *Example:* `terraform plan -detailed-exitcode; aws cloudformation detect-stack-drift --stack-name <s>; az deployment group what-if -g <rg> --template-file <t>`  
-  *Expected:* The live state matches the code. Manual changes are blocked or raise an alert. Changes are made by new versions of the resource.  
-  *Refs:* cloud_native_top10: CNAS-1, CNAS-8; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-1188; attack: T1578; nist_800_53: CM-2, CM-3
-
-- [ ] **CLD-IAC-004** Check deploy-time tags, inventory and secrets handling in infrastructure code  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds templates that create untagged resources or place secrets in code and state.  
-  *Steps:*
-  1. Check that templates set owner and purpose tags on every resource.
-  2. Search templates, variables and state for secret values.
-  3. Check that secrets come from a secret store at deploy.
-  4. Check access to state files.
-  *Example:* `checkov -d <iac-dir>; gitleaks detect --source <iac-repo>; grep -rIiE "password|secret|key" <iac-dir>`  
-  *Expected:* Every created resource has tags and an inventory entry. Templates and state hold no secrets, and state files have limited access.  
-  *Refs:* cloud_native_top10: CNAS-8, CNAS-5; cheatsheet: Infrastructure_as_Code_Security_Cheat_Sheet, Secrets_Management_Cheat_Sheet; cwe: CWE-798; attack: T1552.001; nist_800_53: CM-8, IA-5  
-  *See:* CICD-CRED-003
-
-
-## IAM
-
-- [ ] **CLD-IAM-001** Find over-permissive IAM roles and policies  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds identities with wildcard actions or resources and more rights than their task needs.  
-  *Steps:*
-  1. Export all policies and role assignments.
-  2. Find Allow statements with * for action or resource.
-  3. List the identities that can change IAM or create roles.
-  4. Compare actual use with granted rights.
-  *Example:* `aws iam get-account-authorization-details; aws accessanalyzer list-findings; az role assignment list --all; gcloud projects get-iam-policy <p>; prowler aws --services iam`  
-  *Expected:* No identity has wildcard admin rights without a written reason. Each role holds only the actions and resources its task needs.  
-  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-272, CWE-269; attack: T1078.004, T1098.003; nist_800_53: AC-6, AC-2
-
-- [ ] **CLD-IAM-002** Check that workloads use short-lived identities and not stored keys  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds access keys and service credentials that stay valid after a leak.  
-  *Steps:*
-  1. List all access keys, service account keys and client secrets.
-  2. Find keys older than the policy age or never used.
-  3. Check that workloads use role-based or federated credentials.
-  4. Revoke unused keys in a test or after approval.
-  *Example:* `aws iam generate-credential-report; aws iam list-access-keys --user-name <u>; gcloud iam service-accounts keys list --iam-account <sa>; az ad app credential list --id <app>`  
-  *Expected:* Workloads use short-lived credentials from roles or workload identity federation. Remaining static keys are few, rotated and owned.  
-  *Refs:* cloud_native_top10: CNAS-3, CNAS-5; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Secrets_Management_Cheat_Sheet, Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-798, CWE-522; attack: T1078.004, T1552.005; nist_800_53: IA-5, AC-2
-
-- [ ] **CLD-IAM-003** Check human access: SSO, MFA and the root or owner account  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds cloud accounts where people sign in with passwords alone or share admin accounts.  
-  *Steps:*
-  1. Check that people sign in through the central identity provider.
-  2. Check that MFA is on for all console and CLI users.
-  3. Check that the root or owner account has MFA, no keys and a recovery process.
-  4. List local users and shared accounts.
-  *Example:* `aws iam get-account-summary; aws iam list-virtual-mfa-devices; az ad user list --query "[].userPrincipalName"; gcloud organizations get-iam-policy <org>`  
-  *Expected:* All human users sign in with SSO and MFA. The root account has no access keys and is used only for break-glass work.  
-  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Secrets_Management_Cheat_Sheet; cwe: CWE-287; attack: T1078.004, T1136.003; nist_800_53: IA-2, AC-2
-
-- [ ] **CLD-IAM-004** Find stale accounts, roles and external trusts  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds unused identities, old roles and cross-account trusts that give unknown parties access.  
-  *Steps:*
-  1. List identities with no sign-in or API use in the last 90 days.
-  2. List roles with trust to other accounts, external IDs or public principals.
-  3. Check each trust against the list of known partners.
-  4. Remove or restrict the entries that have no owner.
-  *Example:* `aws iam get-credential-report; aws iam list-roles --query "Roles[].AssumeRolePolicyDocument"; aws accessanalyzer list-analyzers; az role assignment list --all --include-inherited`  
-  *Expected:* Every identity and trust has an owner and recent use. Unused identities are removed. Trusts name specific accounts and conditions.  
-  *Refs:* cloud_native_top10: CNAS-3, CNAS-8; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-284, CWE-269; attack: T1078.004, T1136.003, T1098.003; nist_800_53: AC-2, AC-6
-
-- [ ] **CLD-IAM-005** Test for IAM privilege escalation paths  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds identities that can raise their own rights through rights such as policy edit, role pass or key creation.  
-  *Steps:*
-  1. Pick a low-rights test identity.
-  2. List what it can do to IAM, compute and function resources.
-  3. Try actions that attach a stronger policy, pass a role or create a new key.
-  4. Record each path that works.
-  *Example:* `pacu (AWS); aws iam simulate-principal-policy --policy-source-arn <arn> --action-names iam:PassRole iam:AttachUserPolicy`  
-  *Expected:* A low-rights identity cannot raise its rights. Rights to pass roles and edit policies are held by few admins and have conditions.  
-  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-269, CWE-266; attack: T1548.005, T1098.003; nist_800_53: AC-6, AC-5
-
-- [ ] **CLD-IAM-006** Test microservice and cloud API endpoints for missing authentication  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds internal APIs and managed service endpoints that answer without credentials.  
-  *Steps:*
-  1. List API gateway routes, function URLs and service endpoints.
-  2. Call each one with no credentials.
-  3. Call each internal service directly, skipping the gateway.
-  4. Record each response that returns data.
-  *Example:* `curl -i https://<endpoint>/<path>; aws apigateway get-rest-apis; aws lambda list-function-url-configs --function-name <f>; az functionapp function show --name <f> -g <rg> -n <fn>`  
-  *Expected:* Every endpoint needs authentication and authorization. Calls without valid credentials return 401 or 403.  
-  *Refs:* cloud_native_top10: CNAS-3; cheatsheet: Microservices_Security_Cheat_Sheet, Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-306, CWE-862; attack: T1190; nist_800_53: IA-2, AC-3  
-  *See:* API-MSVC-001, API-MSVC-004
-
-
-## INJ
-
-- [ ] **CLD-INJ-001** List all event sources that feed code and treat each as untrusted  
-  *Severity if fail:* Medium | *Type:* Manual  
-  *Objective:* Finds event paths such as storage triggers, queues and topics that carry attacker-controlled data.  
-  *Steps:*
-  1. List functions, workers and services that react to events.
-  2. Map each event source: API call, object upload, queue, topic, IoT message or schedule.
-  3. Mark which fields an outside party controls, such as object names and metadata.
-  4. Rank sources by exposure.
-  *Example:* `aws lambda list-event-source-mappings; aws s3api get-bucket-notification-configuration --bucket <b>; gcloud eventarc triggers list; az eventgrid topic list`  
-  *Expected:* Every event source is listed with its owner and the fields that outside parties control. Each handler validates these fields.  
-  *Refs:* cloud_native_top10: CNAS-2; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-20; attack: T1648; nist_800_53: SI-10
-
-- [ ] **CLD-INJ-002** Send crafted values through event fields to the handlers  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds handlers that pass event data into commands, queries or templates without checks.  
-  *Steps:*
-  1. Create a test object with a name that holds shell and SQL meta characters.
-  2. Send a queue message with the same values in each field.
-  3. Watch the handler logs and downstream systems for errors or changed behavior.
-  4. Send oversize, wrong type and extra fields.
-  *Example:* `aws s3 cp test.txt "s3://<b>/a;id;.txt"; aws sqs send-message --queue-url <q> --message-body "{\"id\":\"1 OR 1=1\"}"; gcloud pubsub topics publish <t> --message "<payload>"`  
-  *Expected:* Handlers reject or neutralize malformed values. No command runs, no query changes, and errors show no internals.  
-  *Refs:* cloud_native_top10: CNAS-2; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-20, CWE-78, CWE-89; attack: T1648, T1059.009; nist_800_53: SI-10  
-  *See:* WEB-INJ-001, WEB-INJ-014, WEB-INJ-025
-
-- [ ] **CLD-INJ-003** Check input validation, parameterized access and least rights in handlers  
-  *Severity if fail:* High | *Type:* Code Review  
-  *Objective:* Finds handler code that builds queries or commands from event data, with roles that make the damage worse.  
-  *Steps:*
-  1. Read the handler code for string-built queries and shell calls.
-  2. Check for allow-list validation of type, length and format.
-  3. Check that data access uses parameterized calls.
-  4. Check that the handler role cannot reach other data.
-  *Example:* `semgrep --config auto <handler-dir>; grep -rnE "os.system|subprocess|exec\(|eval\(" <handler-dir>`  
-  *Expected:* Handlers validate input with allow-lists and use parameterized access. The role limits the damage of a flaw.  
-  *Refs:* cloud_native_top10: CNAS-2; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-20, CWE-89, CWE-78; attack: T1648; nist_800_53: SI-10, AC-6  
-  *See:* WEB-INJ-004
-
-- [ ] **CLD-INJ-004** Check message and event integrity in queues, topics and buses  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds messaging systems where any writer can inject events that other services trust.  
-  *Steps:*
-  1. List who can publish to each queue, topic and event bus.
-  2. Check the access policies for public or wide principals.
-  3. Publish a forged event with a test identity that has no rights.
-  4. Check that consumers check the source and format.
-  *Example:* `aws sqs get-queue-attributes --queue-url <q> --attribute-names Policy; aws sns get-topic-attributes --topic-arn <t>; gcloud pubsub topics get-iam-policy <t>`  
-  *Expected:* Only named producers can publish. Consumers check source and message format, and a forged message is rejected.  
-  *Refs:* cloud_native_top10: CNAS-2, CNAS-3; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet; cwe: CWE-345, CWE-862; attack: T1648; nist_800_53: SI-10, AC-3
-
-
-## LOG
-
-- [ ] **CLD-LOG-001** Check that audit logs are on in every account and region  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds accounts and regions where cloud API activity leaves no record.  
-  *Steps:*
-  1. List all accounts, subscriptions, projects and regions in use.
-  2. Check that the audit trail is on for each, with management and data events.
-  3. Make a test change and find its record.
-  4. Check that the record shows identity, source address and time.
-  *Example:* `aws cloudtrail describe-trails; aws cloudtrail get-trail-status --name <t>; az monitor diagnostic-settings subscription list; gcloud logging sinks list`  
-  *Expected:* Audit logs cover all accounts and regions. The test change appears with identity, source address and time.  
-  *Refs:* cloud_native_top10: CNAS-10; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Logging_Cheat_Sheet; cwe: CWE-778; attack: T1685.002, T1651; nist_800_53: AU-2, AU-12
-
-- [ ] **CLD-LOG-002** Check protection and retention of cloud logs  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds logs that an attacker with account access can edit or delete.  
-  *Steps:*
-  1. Find the storage target of each log source.
-  2. Check that the target is in a separate account with write-once or locked storage.
-  3. Check who can delete or change the logs and the log settings.
-  4. Check the retention time against the rules.
-  *Example:* `aws cloudtrail get-trail --name <t> --query Trail.LogFileValidationEnabled; aws s3api get-object-lock-configuration --bucket <b>; gcloud logging buckets list`  
-  *Expected:* Logs go to a separate protected store with integrity checks. Few identities can change or delete logs, and retention meets the rules.  
-  *Refs:* cloud_native_top10: CNAS-10; cheatsheet: Logging_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet, Network_Segmentation_Cheat_Sheet; cwe: CWE-778; attack: T1685.002, T1070; nist_800_53: AU-9, AU-11
-
-- [ ] **CLD-LOG-003** Check network flow, DNS and load balancer logs  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds networks where traffic between services and to the Internet cannot be traced.  
-  *Steps:*
-  1. List VPCs, subnets and load balancers.
-  2. Check that flow logs, DNS logs and access logs are on.
-  3. Make a test connection between two services.
-  4. Find it in the logs.
-  *Example:* `aws ec2 describe-flow-logs; az network watcher flow-log list -l <region>; gcloud compute networks subnets describe <s> --format="value(logConfig)"`  
-  *Expected:* Flow, DNS and load balancer logs are on for all networks. The test connection appears in the log.  
-  *Refs:* cloud_native_top10: CNAS-10, CNAS-6; cheatsheet: Logging_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-778; attack: T1046, T1048; nist_800_53: AU-2, AU-12
-
-- [ ] **CLD-LOG-004** Test alerts for security events and cost or usage anomalies  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds environments where known attack steps raise no alert.  
-  *Steps:*
-  1. List the alert rules for sign-in, IAM change, log change, key use and storage policy change.
-  2. Do a test action for each rule in a test account.
-  3. Check that the alert reaches the response team.
-  4. Check alerts for unusual usage of compute, functions, databases and cost.
-  *Example:* `aws cloudwatch describe-alarms; aws events list-rules; aws budgets describe-budgets --account-id <id>; az monitor activity-log alert list; gcloud alpha monitoring policies list`  
-  *Expected:* Each test action raises an alert in the agreed time. Alerts for usage and cost anomalies exist and have an owner.  
-  *Refs:* cloud_native_top10: CNAS-10, CNAS-9; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Logging_Cheat_Sheet; cwe: CWE-778; attack: T1685.002, T1496; nist_800_53: AU-6, SI-4  
-  *See:* WEB-LOG-014
-
-- [ ] **CLD-LOG-005** Check that logs hold no secrets and that time sources agree  
-  *Severity if fail:* Medium | *Type:* Manual  
-  *Objective:* Finds logs that expose credentials or cannot be matched across systems.  
-  *Steps:*
-  1. Search sample logs of functions, gateways and agents for tokens and keys.
-  2. Check the field list against the log standard.
-  3. Compare timestamps of one request across three systems.
-  4. Check the time sync setting of the hosts.
-  *Example:* `grep -rIiE "password|token|secret|authorization" <log-sample>; compare timestamps of one correlation ID`  
-  *Expected:* Logs hold no credentials or protected personal data. Timestamps agree and every record carries a correlation ID.  
-  *Refs:* cloud_native_top10: CNAS-10; cheatsheet: Logging_Cheat_Sheet, Microservices_Security_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-532; attack: T1552.001; nist_800_53: AU-3  
-  *See:* WEB-LOG-006
-
-
-## NET
-
-- [ ] **CLD-NET-001** Check the network is split into frontend, middleware and backend zones  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds flat networks where a breach of a web server gives direct access to databases and key stores.  
-  *Steps:*
-  1. Get the network diagram and the list of VPCs and subnets.
-  2. Map each system to a zone: frontend, middleware or backend.
-  3. Check the rules between zones and the allowed flows.
-  4. From a frontend host, try to reach a backend host.
-  *Example:* `aws ec2 describe-subnets; aws ec2 describe-route-tables; az network vnet list; gcloud compute networks subnets list; nmap -Pn -p <db-port> <backend-host>`  
-  *Expected:* Frontend hosts cannot reach backend systems directly. Each flow between zones is allowed by a written rule.  
-  *Refs:* cloud_native_top10: CNAS-6; cheatsheet: Network_Segmentation_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-923, CWE-668; attack: T1046; nist_800_53: SC-7, AC-4
-
-- [ ] **CLD-NET-002** Find internal services that the Internet can reach  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds microservices, admin tools and queues exposed by load balancers, public IPs or function URLs.  
-  *Steps:*
-  1. List all public IP addresses, load balancers and public endpoints.
-  2. Map each one to a service and an owner.
-  3. Scan the public addresses for open ports.
-  4. Mark each endpoint that is not meant to be public.
-  *Example:* `aws ec2 describe-addresses; aws elbv2 describe-load-balancers --query "LoadBalancers[?Scheme==\`internet-facing\`]"; az network public-ip list; gcloud compute addresses list; nmap -sV <ip>`  
-  *Expected:* Only reviewed edge services are public. Internal services use private addresses or private endpoints.  
-  *Refs:* cloud_native_top10: CNAS-6, CNAS-8; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Network_Segmentation_Cheat_Sheet, Microservices_Security_Cheat_Sheet; cwe: CWE-668; attack: T1190, T1133; nist_800_53: SC-7, CM-7
-
-- [ ] **CLD-NET-003** Check egress filtering and monitoring of traffic to unknown domains  
-  *Severity if fail:* Medium | *Type:* Manual  
-  *Objective:* Finds workloads that can send data to any Internet host with no record.  
-  *Steps:*
-  1. List egress routes, NAT gateways and egress firewall rules.
-  2. From a test workload, connect to an unlisted external domain.
-  3. Check for DNS and flow logs of the connection.
-  4. Check for an alert on traffic to unknown or bad domains.
-  *Example:* `aws ec2 describe-nat-gateways; aws network-firewall list-firewalls; curl -m 3 https://example.org (from a test workload); query flow logs for the connection`  
-  *Expected:* Egress is limited to approved destinations. The test connection fails or raises an alert, and flow logs show the connection.  
-  *Refs:* cloud_native_top10: CNAS-6, CNAS-10; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Network_Segmentation_Cheat_Sheet; cwe: CWE-923; attack: T1048, T1071; nist_800_53: SC-7, SI-4
-
-- [ ] **CLD-NET-004** Check hardening of the instance metadata service  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds compute resources whose metadata service gives role credentials to any local process or to SSRF.  
-  *Steps:*
-  1. List all VMs and nodes with their metadata settings.
-  2. Find resources that allow the old metadata version without a session token.
-  3. Check the hop limit for container hosts.
-  4. From a test workload, request the metadata address.
-  *Example:* `aws ec2 describe-instances --query "Reservations[].Instances[].[InstanceId,MetadataOptions.HttpTokens,MetadataOptions.HttpPutResponseHopLimit]"; curl -m 3 http://169.254.169.254/latest/meta-data/ (test host)`  
-  *Expected:* All compute resources require session-token metadata access (IMDSv2) and the old version is off. Workloads cannot read role credentials without a token.  
-  *Refs:* cloud_native_top10: CNAS-6, CNAS-3; cheatsheet: Server_Side_Request_Forgery_Prevention_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-918, CWE-668; attack: T1552.005; nist_800_53: AC-6, SC-7  
-  *See:* API-SSRF-007, K8S-LAT-003
-
-- [ ] **CLD-NET-005** Check TLS and authentication on traffic between services  
-  *Severity if fail:* Medium | *Type:* Manual  
-  *Objective:* Finds east-west traffic that is plaintext or accepts any caller.  
-  *Steps:*
-  1. List the service-to-service connections from the diagram.
-  2. Capture traffic between two test services.
-  3. Check for TLS and for mutual authentication or signed tokens.
-  4. Send a call with no valid identity.
-  *Example:* `tcpdump -i any -A port <port> (test hosts); openssl s_client -connect <svc>:<port>; curl -v http://<svc>:<port>`  
-  *Expected:* Service traffic uses TLS with mutual authentication or validated signed tokens. A call with no valid identity is rejected.  
-  *Refs:* cloud_native_top10: CNAS-6, CNAS-3; cheatsheet: Microservices_Security_Cheat_Sheet, Network_Segmentation_Cheat_Sheet; cwe: CWE-319, CWE-306; attack: T1071; nist_800_53: SC-8, IA-3  
-  *See:* API-CONF-001, API-MSVC-004
-
-- [ ] **CLD-NET-006** Check WAF and DDoS protection at internet-facing endpoints  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds public endpoints with no web filter or protection against traffic floods.  
-  *Steps:*
-  1. List all internet-facing applications and CDNs.
-  2. Check that a WAF with managed rules is attached to each.
-  3. Check custom rules for sensitive routes and rate limits.
-  4. Check that DDoS protection is on based on the risk of the application.
-  *Example:* `aws wafv2 list-web-acls --scope REGIONAL; aws shield describe-subscription; az network application-gateway waf-policy list; gcloud compute security-policies list`  
-  *Expected:* Each public application has a WAF in block mode with custom rules and rate limits. DDoS protection follows the application risk.  
-  *Refs:* cloud_native_top10: CNAS-6, CNAS-9; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Denial_of_Service_Cheat_Sheet; cwe: CWE-770; attack: T1498, T1190; nist_800_53: SC-5, SC-7
-
-
-## QTA
-
-- [ ] **CLD-QTA-001** Check service quotas and budget limits per account  
+- [ ] **CLD-QUOTA-001** Check service quotas and budget limits per account  
   *Severity if fail:* Medium | *Type:* Config Review  
   *Objective:* Finds accounts where one resource or attacker can use up quotas or run up large cost.  
   *Steps:*
@@ -1340,7 +1484,7 @@
   *Expected:* Each account has quotas and budgets with alerts. Few identities can raise quotas or create large resources.  
   *Refs:* cloud_native_top10: CNAS-9; cheatsheet: Secure_Cloud_Architecture_Cheat_Sheet, Denial_of_Service_Cheat_Sheet; cwe: CWE-770; attack: T1496, T1499; nist_800_53: SC-5, SC-6
 
-- [ ] **CLD-QTA-002** Test rate limits and throttling on public APIs and gateways  
+- [ ] **CLD-QUOTA-002** Test rate limits and throttling on public APIs and gateways  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds gateways that accept unlimited requests from one caller.  
   *Steps:*
@@ -1353,7 +1497,7 @@
   *Refs:* cloud_native_top10: CNAS-9; cheatsheet: Denial_of_Service_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-770, CWE-799; attack: T1499; nist_800_53: SC-5  
   *See:* API-RES-001
 
-- [ ] **CLD-QTA-003** Check autoscaling limits and scale-out protection  
+- [ ] **CLD-QUOTA-003** Check autoscaling limits and scale-out protection  
   *Severity if fail:* Low | *Type:* Config Review  
   *Objective:* Finds autoscaling groups with no upper limit or with no alert, so a flood causes cost and instability.  
   *Steps:*
@@ -1365,7 +1509,7 @@
   *Expected:* Every scaling group has a maximum size that fits the budget, with alarms for scale-out events.  
   *Refs:* cloud_native_top10: CNAS-9; cheatsheet: Denial_of_Service_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-770; attack: T1496; nist_800_53: SC-5, SC-6
 
-- [ ] **CLD-QTA-004** Check CPU, memory and storage limits on cloud container services  
+- [ ] **CLD-QUOTA-004** Check CPU, memory and storage limits on cloud container services  
   *Severity if fail:* Medium | *Type:* Config Review  
   *Objective:* Finds container tasks and VM workloads with no resource limits.  
   *Steps:*
@@ -1444,6 +1588,19 @@
   *Refs:* cloud_native_top10: CNAS-5; cheatsheet: Secrets_Management_Cheat_Sheet, Infrastructure_as_Code_Security_Cheat_Sheet; cwe: CWE-798; attack: T1552.001, T1530; nist_800_53: IA-5, RA-5  
   *See:* CICD-CRED-001, CICD-CRED-005
 
+- [ ] **CLD-SEC-006** Check KMS key use, deletion state, multi-region keys and enclave attestation  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds unused keys, keys set for deletion and keys with weak attestation conditions.  
+  *Steps:*
+  1. List all keys with state and last use.
+  2. Find unused keys and keys pending deletion.
+  3. Find multi-region keys and the reason for each.
+  4. Read key policies for attestation conditions.
+  5. Check that debug mode enclaves cannot use the key.
+  *Example:* `aws kms list-keys; aws kms describe-key --key-id <k>; aws kms get-key-policy --key-id <k> --policy-name default; aws kms list-grants --key-id <k>; prowler aws --services kms`  
+  *Expected:* Unused keys are removed after review. No key is set for deletion without approval. Key policies need attestation and block debug enclaves.  
+  *Refs:* cloud_native_top10: CNAS-5; tool_check: prowler:aws:kms_cmk_are_used, prowler:aws:kms_cmk_not_deleted_unintentionally, prowler:aws:kms_cmk_not_multi_region, prowler:aws:kms_key_enclave_attestation_bypassable_path, prowler:aws:kms_key_enclave_attestation_no_deployment_binding, prowler:aws:kms_key_enclave_attestation_not_enforced, prowler:aws:kms_key_enclave_attestation_pcr_mismatch, prowler:aws:kms_key_enclave_attestation_unknown_image, prowler:aws:kms_key_enclave_debug_attestation_detected; cwe: CWE-311; attack: T1485, T1553; nist_800_53: SC-12, SC-28; other: Microsoft cloud security benchmark v1 DP-6, Microsoft cloud security benchmark v1 DP-8
+
 
 ## SRV
 
@@ -1519,6 +1676,91 @@
   *Expected:* Functions have concurrency and timeout limits. Gateways throttle callers, and cost and invocation alerts exist.  
   *Refs:* cloud_native_top10: CNAS-9; cheatsheet: Serverless_FaaS_Security_Cheat_Sheet, Denial_of_Service_Cheat_Sheet, Secure_Cloud_Architecture_Cheat_Sheet; cwe: CWE-770; attack: T1499, T1496; nist_800_53: SC-5, SC-6
 
+- [ ] **CLD-SRV-010** Test Azure Automation Runbooks for runAs account privilege  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find Automation accounts whose runAs identity holds subscription Contributor and runs attacker-authored code.  
+  *Steps:*
+  1. List Automation accounts and read the runAs identity on each.
+  2. Record every role assignment on the runAs identity across subscriptions.
+  3. Check who can author or edit runbooks on each account.
+  4. Flag runAs identities with Contributor at subscription scope or no Managed Identity migration.
+  *Example:* `az automation account list ; az role assignment list --assignee <runAs-sp>`  
+  *Expected:* Automation accounts use Managed Identity with least privilege, and runbook edit rights are limited.  
+  *Refs:* cwe: CWE-269, CWE-732; attack: T1098.001, T1078.004; other: https://github.com/HackTricks-wiki/hacktricks-cloud/blob/master/src/pentesting-cloud/azure-security/az-privilege-escalation/az-automation-accounts-privesc.md
+
+- [ ] **CLD-SRV-011** Test Azure App Service SCM for weak deployment auth  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find App Services where SCM basic auth is on and a leaked publish profile can deploy code.  
+  *Steps:*
+  1. Read basicPublishingCredentialsPolicies on each App Service.
+  2. Try the SCM site with publish-profile credentials from a stale developer account.
+  3. Check that deployment uses Managed Identity or OIDC federated trust from CI.
+  4. Audit the logs for successful SCM deploys from unexpected source IPs.
+  *Example:* `az webapp auth show --name <app> ; curl -u <pub-user>:<pub-pass> https://<app>.scm.azurewebsites.net/api/zipdeploy`  
+  *Expected:* SCM basic auth is off, deploys use OIDC federation, and IP restriction is on the SCM site.  
+  *Refs:* cwe: CWE-287, CWE-306; attack: T1078.004, T1098.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/blob/master/src/pentesting-cloud/azure-security/az-privilege-escalation/az-app-services-privesc.md
+
+- [ ] **CLD-SRV-012** Check Lambda environment variables for cleartext secrets  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find Lambda functions whose environment variables hold tokens, keys or connection strings without KMS encryption.  
+  *Steps:*
+  1. List Lambda functions and read the Environment variables on each.
+  2. Grep for AWS_, PASSWORD, TOKEN, KEY, DSN, CONNECTION patterns in values.
+  3. Check whether KmsKeyArn is set and whether the key is customer-managed.
+  4. Audit the Lambda role for Secrets Manager or Parameter Store rights instead.
+  *Example:* `aws lambda list-functions | jq '.Functions[] | {N:.FunctionName, E:.Environment}'`  
+  *Expected:* Env variables hold only non-secret config, and real secrets live in Secrets Manager or Parameter Store with KMS.  
+  *Refs:* cwe: CWE-798, CWE-532; attack: T1552.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/aws-security/aws-services/aws-lambda-enum
+
+- [ ] **CLD-SRV-013** Check Cloud Function environment and Secret Manager wiring  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find Cloud Functions with secrets in environment variables or service accounts that hold broad roles.  
+  *Steps:*
+  1. List Cloud Functions and read environmentVariables on each one.
+  2. Grep for API_KEY, TOKEN, PASSWORD, GOOGLE_APPLICATION_CREDENTIALS patterns.
+  3. Confirm secrets mount from Secret Manager, not embedded in env.
+  4. List the service account roles and flag Owner or Editor at project scope.
+  *Example:* `gcloud functions list --format='value(name)' | xargs -I{} gcloud functions describe {}`  
+  *Expected:* No secrets in env, Secret Manager mounts the tokens, and the service account runs with scoped roles.  
+  *Refs:* cwe: CWE-798, CWE-532; attack: T1552.001; other: https://github.com/HackTricks-wiki/hacktricks-cloud/tree/master/src/pentesting-cloud/gcp-security/gcp-services
+
+- [ ] **CLD-SRV-007** Check function dead letter queues and cross-account layers  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds functions that lose failed events or load code layers from outside accounts.  
+  *Steps:*
+  1. List all functions and their layers.
+  2. Find layers owned by other accounts.
+  3. Check that each async function has a dead letter queue or failure target.
+  4. Send a failing event to a test function.
+  *Example:* `aws lambda list-functions; aws lambda get-function --function-name <f> --query "Configuration.[Layers,DeadLetterConfig]"; prowler aws --check awslambda_function_no_dead_letter_queue awslambda_function_using_cross_account_layers`  
+  *Expected:* Layers come from trusted accounts only. Failed events go to a dead letter queue with an alert. The failing test event is stored and alerted.  
+  *Refs:* cloud_native_top10: CNAS-4, CNAS-2; tool_check: prowler:aws:awslambda_function_no_dead_letter_queue, prowler:aws:awslambda_function_using_cross_account_layers; cwe: CWE-829; attack: T1648, T1195.002; nist_800_53: SI-7, SR-3; other: Microsoft cloud security benchmark v1 PV-3
+
+- [ ] **CLD-SRV-008** Check client certificates and cache encryption on API gateways  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds API stages that send unauthenticated calls to backends or cache clear text data.  
+  *Steps:*
+  1. List API stages.
+  2. Check that stages use a client certificate to the backend.
+  3. Check that the stage cache is encrypted.
+  4. Call the backend directly without the certificate.
+  *Example:* `aws apigateway get-stage --rest-api-id <id> --stage-name <s> --query "[clientCertificateId,cacheClusterEnabled]"; aws apigateway get-rest-apis; curl -i https://<backend>/; prowler aws --services apigateway`  
+  *Expected:* The backend accepts calls with the gateway certificate only. The stage cache is encrypted. The direct call is denied.  
+  *Refs:* cloud_native_top10: CNAS-3; tool_check: prowler:aws:apigateway_restapi_cache_encrypted, prowler:aws:apigateway_restapi_client_certificate_enabled; cwe: CWE-306; attack: T1190; nist_800_53: SC-8, SC-28; other: Microsoft cloud security benchmark v1 NS-2, Microsoft cloud security benchmark v1 IM-4
+
+- [ ] **CLD-SRV-009** Check container task definitions for privilege, host sharing and root file system  
+  *Severity if fail:* High | *Type:* Config Review, Code Review  
+  *Objective:* Finds tasks that run privileged, share the host or write to the root file system.  
+  *Steps:*
+  1. List the task definitions in use.
+  2. Find privileged containers.
+  3. Find host network and host process sharing.
+  4. Check that the root file system is read-only.
+  5. Check that logging is on.
+  *Example:* `aws ecs list-task-definitions; aws ecs describe-task-definition --task-definition <t> --query "taskDefinition.[networkMode,pidMode,containerDefinitions[].[privileged,readonlyRootFilesystem]]"; prowler aws --services ecs`  
+  *Expected:* No task is privileged or shares the host. Root file systems are read-only. Logging is on for every container.  
+  *Refs:* cloud_native_top10: CNAS-1; tool_check: prowler:aws:ecs_task_definitions_containers_readonly_access, prowler:aws:ecs_task_definitions_host_namespace_not_shared, prowler:aws:ecs_task_definitions_host_networking_mode_users, prowler:aws:ecs_task_definitions_no_privileged_containers; cwe: CWE-250; attack: T1611, T1610; nist_800_53: CM-7, AC-6; other: Microsoft cloud security benchmark v1 PV-3
+
 
 ## SUP
 
@@ -1572,3 +1814,28 @@
   *Expected:* All workloads have regular scans. High findings are fixed in the agreed time or accepted in writing.  
   *Refs:* cloud_native_top10: CNAS-7; cheatsheet: Vulnerable_Dependency_Management_Cheat_Sheet, Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-1395, CWE-1104; attack: T1190, T1195.002; nist_800_53: RA-5, SI-2  
   *See:* CICD-VULN-001, CICD-VULN-002, CICD-VULN-003
+
+- [ ] **CLD-SUP-005** Check image tag immutability and lifecycle rules in registries  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds registries where a tag can point to a new image or old images pile up.  
+  *Steps:*
+  1. List the repositories.
+  2. Check that tag immutability is on.
+  3. Check that a lifecycle policy removes old images.
+  4. Push a changed image to an existing tag in a test repository.
+  *Example:* `aws ecr describe-repositories --query "repositories[].[repositoryName,imageTagMutability]"; aws ecr get-lifecycle-policy --repository-name <r>; prowler aws --services ecr`  
+  *Expected:* Tags are immutable. Lifecycle rules remove old images. The push to an existing tag fails.  
+  *Refs:* cloud_native_top10: CNAS-4; tool_check: prowler:aws:ecr_repositories_lifecycle_policy_enabled, prowler:aws:ecr_repositories_tag_immutability; cwe: CWE-494; attack: T1525, T1195.002; nist_800_53: CM-2, SI-7; other: Microsoft cloud security benchmark v1 DS-2, Microsoft cloud security benchmark v1 AM-3
+
+- [ ] **CLD-SUP-006** Check database vulnerability assessment scans and reports  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds databases with no recurring vulnerability scan or no report recipient.  
+  *Steps:*
+  1. List the managed database servers.
+  2. Check that vulnerability assessment is on.
+  3. Check that scans run each week.
+  4. Check that reports go to the admins.
+  5. Open the latest report and examine the findings.
+  *Example:* `az sql server va-setting show -g <rg> -n <s>; az sql db threat-policy show -g <rg> -s <s> -n <d>; prowler azure --services sqlserver`  
+  *Expected:* Vulnerability assessment runs on a schedule. Reports go to the admins. Open findings have an owner and a due date.  
+  *Refs:* cloud_native_top10: CNAS-7; tool_check: prowler:azure:sqlserver_va_emails_notifications_admins_enabled, prowler:azure:sqlserver_va_periodic_recurring_scans_enabled, prowler:azure:sqlserver_va_scan_reports_configured, prowler:azure:sqlserver_vulnerability_assessment_enabled; cwe: CWE-1188; attack: T1190; nist_800_53: RA-5, SI-2; other: Microsoft cloud security benchmark v1 PV-5, Microsoft cloud security benchmark v1 PV-6

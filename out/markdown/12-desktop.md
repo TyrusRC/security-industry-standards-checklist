@@ -1,6 +1,6 @@
 # DESKTOP security test cases
 
-47 tests. Tick the box when the test passes.
+77 tests. Tick the box when the test passes.
 
 
 ## AUTH
@@ -117,6 +117,18 @@
   *Expected:* The server rejects admin calls from normal users. Hidden controls do not give access.  
   *Refs:* cwe: CWE-862, CWE-863; desktop_top10: DA5
 
+- [ ] **DESK-AUTHZ-005** Check accessibility API restrictions for sensitive windows  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds sensitive views that another process can read or control through the accessibility API.  
+  *Steps:*
+  1. Open a view that shows passwords, tokens or personal data.
+  2. Use an accessibility inspection tool to read the text of the view from another process.
+  3. Try to change a field value through the accessibility API.
+  4. Make sure the client marks sensitive fields as not accessible to automation, or that the OS blocks the caller.
+  *Example:* `Windows: Inspect.exe or UI Automation PowerShell to read text from the password field. macOS: check the Accessibility permission list in System Settings.`  
+  *Expected:* Sensitive fields do not expose their content through the accessibility API, or the OS requires the caller to have an explicit permission grant.  
+  *Refs:* cwe: CWE-200, CWE-693; desktop_top10: DA3, DA5
+
 
 ## CODE
 
@@ -192,6 +204,31 @@
   *Expected:* Critical decisions are made on the server. Hooking the client does not give paid or admin functions.  
   *Refs:* cwe: CWE-693; desktop_top10: DA8
 
+- [ ] **DESK-CODE-007** Check driver signing for kernel-mode components  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Finds unsigned or test-signed kernel drivers that the product installs.  
+  *Steps:*
+  1. List the kernel drivers that the product installs.
+  2. Read the signature of each driver file.
+  3. Make sure the certificate chain leads to a trusted root and includes the EV or WHQL countersignature.
+  4. Check that the system enforces driver signing with Secure Boot and HVCI where available.
+  5. Replace a driver with an unsigned copy in a lab and restart the system.
+  *Example:* `sigcheck.exe -i -e C:\Windows\System32\drivers\vendor*.sys; bcdedit to check testsigning and Secure Boot state; driverquery /v`  
+  *Expected:* All kernel drivers have a valid signature from a trusted authority. The system rejects an unsigned or test-signed driver at load time.  
+  *Refs:* cwe: CWE-494, CWE-345; desktop_top10: DA8
+
+- [ ] **DESK-CODE-008** Check shell completion scripts for command injection  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find CLI tools whose completion scripts source files from a user-writable directory or run attacker code.  
+  *Steps:*
+  1. Read the completion script the CLI ships for bash, zsh and fish.
+  2. Look for source, eval or $(...) calls that read a file in a world-writable path.
+  3. Write a malicious file and type the CLI name plus Tab in a new shell.
+  4. Check whether the script pins the completion path to the user home.
+  *Example:* `source $(which mycli-completion) ; echo 'echo pwned' > /tmp/mycli-cache ; type mycli<TAB>`  
+  *Expected:* Completion scripts source only user-owned paths and do not run file content as code.  
+  *Refs:* cwe: CWE-78, CWE-94; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+
 
 ## COMM
 
@@ -258,6 +295,18 @@
   *Expected:* The connection uses TLS. Each user or the service has an account with the least rights. The client holds no admin database account.  
   *Refs:* cwe: CWE-319, CWE-250; asvs: V13.2.2; desktop_top10: DA7, DA3, DA5
 
+- [ ] **DESK-COMM-006** Test CLI subprocess environment for secret leak  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Find CLI tools that spawn hooks or plugins and pass the parent environment without filtering.  
+  *Steps:*
+  1. Set a known secret in MYCLI_TOKEN and run the CLI.
+  2. Trigger a hook that runs a shell script that prints env to a log.
+  3. Read the log for the secret.
+  4. Check the CLI documentation for an allowlist of env passed to subprocesses.
+  *Example:* `export MYCLI_TOKEN=s3cr3t ; mycli run --hook=/tmp/dump.sh ; cat /tmp/env.log`  
+  *Expected:* Subprocesses get only an allowlisted env, and secrets are redacted in logs.  
+  *Refs:* cwe: CWE-526, CWE-209; attack: T1552.007; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+
 
 ## CONF
 
@@ -320,6 +369,33 @@
   *Example:* `netstat -ano | findstr LISTENING; Test-NetConnection from another host.`  
   *Expected:* Local-only features bind to 127.0.0.1. The installer adds no inbound allow rule for them.  
   *Refs:* cwe: CWE-1188; desktop_top10: DA6
+
+- [ ] **DESK-CONF-006** Check the auto-update mechanism for signature and TLS  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds update channels that an attacker on the network can hijack to run code.  
+  *Steps:*
+  1. Start the product and trigger an update check.
+  2. Capture the update traffic with a proxy.
+  3. Make sure the download uses TLS with certificate validation.
+  4. Replace the update package with a changed copy in a lab proxy.
+  5. Make sure the client rejects the changed package.
+  6. Check that the signature key is not in the client binary.
+  *Example:* `mitmproxy to intercept the update URL; replace the binary and resign with a test key; Procmon for file writes during the update.`  
+  *Expected:* The client downloads updates over TLS and checks a code signature before it runs the update. A changed package is rejected.  
+  *Refs:* cwe: CWE-494, CWE-295, CWE-345; desktop_top10: DA8, DA7
+
+- [ ] **DESK-CONF-007** Check COM and DCOM objects for access control  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Finds COM objects that any user or remote host can call to run code or read data.  
+  *Steps:*
+  1. List the COM classes the product registers in HKCR\CLSID and HKLM\Software\Classes\CLSID.
+  2. Read the launch and access permissions of each object with dcomcnfg or the registry.
+  3. Check for objects that allow remote activation.
+  4. Call each object from a low-privilege user in a lab.
+  5. Make sure the object rejects the call or runs with the caller rights.
+  *Example:* `OleViewDotNet to list COM objects; dcomcnfg to read DCOM launch and access permissions; PowerShell [System.Activator]::CreateInstance to test activation.`  
+  *Expected:* COM objects allow activation only by the needed accounts. No object allows remote activation without authentication. DCOM access and launch rights are set to named groups.  
+  *Refs:* cwe: CWE-732, CWE-306; desktop_top10: DA6, DA5
 
 
 ## CRYPTO
@@ -440,6 +516,44 @@
   *Expected:* The client clears or limits clipboard data for secrets. Sensitive views are hidden in previews where the OS allows it.  
   *Refs:* desktop_top10: DA3
 
+- [ ] **DESK-DATA-006** Check clipboard isolation for sensitive data fields  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds sensitive values that stay in the shared clipboard or clipboard history after the user leaves the field.  
+  *Steps:*
+  1. Copy a password, token or key from a sensitive field in the client.
+  2. Open the OS clipboard history.
+  3. Switch to another application and paste.
+  4. Wait 30 seconds and read the clipboard again.
+  5. Make sure the client clears the clipboard after a short time or on field exit.
+  *Example:* `Windows: Win+V to open clipboard history after a copy from the password field. macOS: pbpaste in Terminal. Check if the value persists.`  
+  *Expected:* The client clears the clipboard within a short time after the copy. The clipboard history does not keep the sensitive value.  
+  *Refs:* cwe: CWE-200, CWE-312; desktop_top10: DA3
+
+- [ ] **DESK-DATA-007** Check screen-capture protection for sensitive views  
+  *Severity if fail:* Low | *Type:* Manual  
+  *Objective:* Finds sensitive screens that a screen-capture tool or the task switcher can record.  
+  *Steps:*
+  1. Open a view that shows secrets, keys or personal data.
+  2. Take a screenshot with the OS tool.
+  3. Use a screen-recording tool on the same view.
+  4. Switch to another window and look at the task-switcher preview.
+  5. Make sure the client hides or blanks sensitive views in these cases.
+  *Example:* `Windows: PrintScreen and Win+Tab preview. macOS: Cmd+Shift+3 and Mission Control. Check if the sensitive view is captured or blanked.`  
+  *Expected:* Sensitive views are blanked or hidden in screenshots, screen recordings and task-switcher previews where the OS allows it.  
+  *Refs:* cwe: CWE-200; desktop_top10: DA3
+
+- [ ] **DESK-DATA-008** Check CLI config file permissions and secret storage  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Find CLI config files that hold tokens with world-readable permissions or without OS keychain use.  
+  *Steps:*
+  1. List config files the CLI reads and record the mode and owner of each.
+  2. Grep the files for token, password, api_key and secret patterns.
+  3. Check whether the CLI supports a keychain backend such as macOS Keychain or GNOME Keyring.
+  4. Try to load the CLI as another user and record access failures.
+  *Example:* `ls -la ~/.mycli/config ; stat -c '%a %U' ~/.mycli/credentials`  
+  *Expected:* Config holding secrets is mode 0600 owned by the user, or the CLI stores tokens in the OS keychain.  
+  *Refs:* cwe: CWE-276, CWE-312; attack: T1552.001; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+
 
 ## DEP
 
@@ -493,6 +607,101 @@
   *Expected:* The product runs on supported platforms. A patch policy with time frames exists.  
   *Refs:* cwe: CWE-1104; cheatsheet: Vulnerable_Dependency_Management_Cheat_Sheet; desktop_top10: DA9  
   *See:* WEB-DEP-001
+
+- [ ] **DESK-DEP-005** Check CLI update channel for signed artifacts and pin  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find CLI tools whose self-update downloads binaries over HTTP or without a pinned signing key.  
+  *Steps:*
+  1. Run the self-update with a proxy and record the update URL and signature check.
+  2. Replace the update binary with an unsigned copy and read the CLI reaction.
+  3. Check that the update URL uses TLS and pins a certificate or a signing key.
+  4. Audit the lockfile or manifest for the pinned release hash.
+  *Example:* `mitmproxy -p 8080 ; mycli self-update ; check Authorization and Signature headers`  
+  *Expected:* Self-update runs over TLS, refuses unsigned binaries, and pins a signing key or a release hash.  
+  *Refs:* cwe: CWE-494, CWE-347; attack: T1195.002; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+
+
+## ELECTRON
+
+- [ ] **DESK-ELECTRON-001** Check that nodeIntegration is disabled in every renderer  
+  *Severity if fail:* Critical | *Type:* Manual, Code Review  
+  *Objective:* Finds renderer windows that expose Node APIs to loaded content, including remote content.  
+  *Steps:*
+  1. Grep the main process code for BrowserWindow and BrowserView webPreferences.
+  2. List the nodeIntegration, nodeIntegrationInWorker and nodeIntegrationInSubFrames values for each window.
+  3. Load a test page and read process.type and typeof require in the renderer console.
+  4. Confirm that remote content cannot create a window with nodeIntegration on.
+  *Example:* `grep -rn "nodeIntegration\|BrowserWindow\|webPreferences" src/; npx @doyensec/electronegativity -i app/`  
+  *Expected:* nodeIntegration and its variants are false in every window. Remote content cannot override the setting.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-668, CWE-829; other: Electron Security tutorial, Checklist 2
+
+- [ ] **DESK-ELECTRON-002** Check that contextIsolation is enabled  
+  *Severity if fail:* Critical | *Type:* Manual, Code Review  
+  *Objective:* Finds preload scripts that share a JavaScript context with the page and let the page reach preload globals.  
+  *Steps:*
+  1. Read webPreferences for each window and confirm contextIsolation is true.
+  2. Read every preload script and confirm the use of contextBridge.exposeInMainWorld.
+  3. From the renderer console, try to reach preload variables and Node globals through window.
+  *Example:* `grep -rn "contextIsolation\|contextBridge" src/; chrome devtools -> typeof require; typeof process`  
+  *Expected:* Every window has contextIsolation on. Preload exposes only a vetted API through contextBridge.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-668; other: Electron Security tutorial, Checklist 3
+
+- [ ] **DESK-ELECTRON-003** Check that the Chromium sandbox is on and webSecurity stays on  
+  *Severity if fail:* Critical | *Type:* Manual, Code Review  
+  *Objective:* Finds renderers that run without the sandbox or with webSecurity off, which drops the same-origin policy.  
+  *Steps:*
+  1. Read webPreferences for sandbox and webSecurity on each window.
+  2. Read command-line switches for --no-sandbox and disable-web-security.
+  3. Confirm that the built installer does not pass these switches.
+  *Example:* `grep -rn "sandbox\|webSecurity\|no-sandbox\|disable-web-security" src/; strings <installer> | grep -i no-sandbox`  
+  *Expected:* sandbox is true and webSecurity is true on every window. No switch disables the sandbox or SOP.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-693; other: Electron Security tutorial, Checklist 4 and 5
+
+- [ ] **DESK-ELECTRON-004** Check preload script surface and IPC channel schema validation  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds preload APIs that forward raw ipcRenderer or run arbitrary main-process code on renderer request.  
+  *Steps:*
+  1. Read every contextBridge.exposeInMainWorld call and list the exported functions.
+  2. For each ipcMain.handle and ipcMain.on handler, list the channels and the input schema.
+  3. Confirm each handler validates the sender frame with event.senderFrame and the input with a schema.
+  4. Send a crafted IPC message from a compromised renderer and make sure the handler rejects it.
+  *Example:* `grep -rn "exposeInMainWorld\|ipcMain.handle\|ipcMain.on\|senderFrame" src/; node -e "require('electron').ipcRenderer.invoke('<ch>', {...})"`  
+  *Expected:* Preload exports a narrow API. Each IPC channel validates sender and input. Unknown channels are not handled.  
+  *Refs:* desktop_top10: DA6, DA7; cwe: CWE-20, CWE-862; other: Electron Security tutorial, Checklist 15
+
+- [ ] **DESK-ELECTRON-005** Check navigation and new-window handlers against an allowlist  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds apps that open any URL in a new window or that let the renderer navigate to a chosen origin.  
+  *Steps:*
+  1. Grep for setWindowOpenHandler, will-navigate and new-window listeners.
+  2. Confirm the handlers check the target URL against an allowlist of origins.
+  3. Try to open an external URL from a loaded page and look for a new window or in-app navigation.
+  *Example:* `grep -rn "setWindowOpenHandler\|will-navigate\|new-window" src/; chrome devtools -> window.open("https://evil.example")`  
+  *Expected:* Navigation and new windows are allowed only to known origins. Unknown URLs are rejected or opened in the user shell.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-601; other: Electron Security tutorial, Checklist 12 and 13
+
+- [ ] **DESK-ELECTRON-006** Check auto-updater signature verification and update server pinning  
+  *Severity if fail:* Critical | *Type:* Manual, Code Review  
+  *Objective:* Finds update flows that trust the server's bytes without checking a signature or the update URL.  
+  *Steps:*
+  1. Read the autoUpdater or electron-updater configuration.
+  2. Confirm the feed URL is HTTPS and pinned to a vendor domain.
+  3. Confirm every artifact has a code signature and that the updater refuses an unsigned or wrongly signed build.
+  4. Serve a crafted update from a test server and make sure the updater rejects it.
+  *Example:* `grep -rn "autoUpdater\|electron-updater\|setFeedURL" src/; mitmproxy to swap the update manifest; sigcheck.exe on the downloaded setup`  
+  *Expected:* Updates come from a pinned HTTPS URL and are rejected unless signed by the vendor certificate.  
+  *Refs:* desktop_top10: DA8; cwe: CWE-494, CWE-345; cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet; other: Electron Security tutorial, Checklist 16
+
+- [ ] **DESK-ELECTRON-007** Check that the remote module and insecure webview options are removed  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds legacy use of the remote module, webview tag or enableRemoteModule that leaks main-process objects to renderers.  
+  *Steps:*
+  1. Grep for @electron/remote, remote.require, enableRemoteModule and webview tags.
+  2. Confirm the remote module is not used, or is restricted with a strict allowlist and contextIsolation.
+  3. For every webview tag, confirm webpreferences, allowpopups and partition values.
+  *Example:* `grep -rn "@electron/remote\|remote.require\|enableRemoteModule\|<webview" src/`  
+  *Expected:* No remote module in production code. Webview tags are gone or tightly configured. Legacy APIs are not called.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-668; other: Electron Security tutorial, Checklist 14
 
 
 ## INJ
@@ -612,3 +821,154 @@
   *Expected:* Abuse events create alerts that the responders receive within the agreed time.  
   *Refs:* cwe: CWE-778; cheatsheet: Logging_Cheat_Sheet; desktop_top10: DA10  
   *See:* WEB-LOG-014
+
+- [ ] **DESK-LOG-005** Test CLI argv for secret flag and process-list leak  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Find CLI commands that take secrets on the command line where any local user can read /proc argv.  
+  *Steps:*
+  1. Read the CLI help for every flag that takes a token, password or key.
+  2. Run the command with a secret flag and read /proc/<pid>/cmdline from a second shell.
+  3. Confirm the secret shows up in ps output and in the bash history file.
+  4. Check whether the CLI supports --password-stdin or an env variable alternative.
+  *Example:* `mycli login --token s3cr3t ; cat /proc/$(pgrep mycli)/cmdline`  
+  *Expected:* The CLI reads secrets from stdin, env or a file, and refuses or warns on flag-based secrets.  
+  *Refs:* cwe: CWE-214, CWE-200; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/linux-hardening/privilege-escalation
+
+
+## MACOS
+
+- [ ] **DESK-MACOS-001** Check that the hardened runtime is enabled on the app bundle  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds macOS apps built without the hardened runtime, which keeps library injection and dyld tricks open.  
+  *Steps:*
+  1. Run codesign display on the app bundle and check the CodeDirectory flags for the runtime bit.
+  2. Read the build settings and the signing script.
+  3. Confirm no CI step strips the flag at re-sign time.
+  *Example:* `codesign -dvv App.app 2>&1 | grep -E 'runtime|flags'`  
+  *Expected:* The app ships with the hardened runtime flag set. CI does not re-sign without it.  
+  *Refs:* desktop_top10: DA8; cwe: CWE-693; other: Apple Hardened Runtime reference
+
+- [ ] **DESK-MACOS-002** Check notarization and that the notarization ticket is stapled  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Finds releases that users would see as untrusted when Gatekeeper calls Apple, or that fail offline.  
+  *Steps:*
+  1. Run spctl assess on the downloaded app.
+  2. Run stapler validate on the app and the disk image.
+  3. Check the CI job for a notarize and a staple step.
+  *Example:* `spctl --assess -vv App.app; xcrun stapler validate App.app`  
+  *Expected:* The app is notarized and the ticket is stapled. Gatekeeper accepts it online and offline.  
+  *Refs:* desktop_top10: DA8; cwe: CWE-494, CWE-345; other: Apple notarization developer documentation
+
+- [ ] **DESK-MACOS-003** Check entitlements for least privilege  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds apps that keep com.apple.security entitlements that the feature set does not need.  
+  *Steps:*
+  1. Dump the entitlements of the signed app.
+  2. Match each entitlement to a feature the app ships.
+  3. List entitlements that grant disable-library-validation, allow-unsigned-executable-memory, get-task-allow, or disable-executable-page-protection.
+  4. Remove unused entitlements and re-sign.
+  *Example:* `codesign -d --entitlements :- App.app`  
+  *Expected:* The app holds only the entitlements it uses. No debug or protection-disabling entitlements ship to users.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-250; other: Apple entitlements reference
+
+- [ ] **DESK-MACOS-004** Check App Sandbox state for sandbox-eligible apps  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds apps that should run in the App Sandbox but ship without it.  
+  *Steps:*
+  1. Check the com.apple.security.app-sandbox entitlement.
+  2. List the temporary exceptions (com.apple.security.temporary-exception.*) and justify each.
+  3. For Mac App Store builds, confirm the sandbox is on.
+  *Example:* `codesign -d --entitlements :- App.app | grep sandbox`  
+  *Expected:* The app runs in the App Sandbox. Temporary exceptions are documented and reviewed every release.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-250; other: Apple App Sandbox design guide
+
+- [ ] **DESK-MACOS-005** Check library validation and disable-library-validation absence  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Finds apps that load unsigned or third-party-signed libraries at run time.  
+  *Steps:*
+  1. Confirm the hardened runtime flag enables library validation.
+  2. Confirm the app does not hold com.apple.security.cs.disable-library-validation.
+  3. Try to inject a dylib with DYLD_INSERT_LIBRARIES and confirm the loader rejects it.
+  *Example:* `DYLD_INSERT_LIBRARIES=/tmp/evil.dylib ./App.app/Contents/MacOS/App; otool -l App | grep LC_LOAD_DYLIB`  
+  *Expected:* The loader refuses unsigned or non-vendor libraries. DYLD_INSERT_LIBRARIES is ignored.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-427, CWE-114; other: Apple library validation reference
+
+- [ ] **DESK-MACOS-006** Check Gatekeeper and quarantine behaviour on first launch  
+  *Severity if fail:* Medium | *Type:* Manual, Config Review  
+  *Objective:* Finds installers or app images that remove the quarantine attribute, which skips Gatekeeper.  
+  *Steps:*
+  1. Download the official distribution and check for the com.apple.quarantine attribute.
+  2. Check install scripts for xattr -d com.apple.quarantine usage.
+  3. Launch the app on a clean account and record the Gatekeeper dialog.
+  *Example:* `xattr -l App.app; grep -r "com.apple.quarantine" installer/`  
+  *Expected:* The quarantine attribute stays on the downloaded bundle. Gatekeeper checks the signature and notarization on first launch.  
+  *Refs:* desktop_top10: DA8; cwe: CWE-345; other: Apple Gatekeeper reference
+
+
+## WIN
+
+- [ ] **DESK-WIN-001** Check that the app runs with AppContainer or low integrity when possible  
+  *Severity if fail:* Medium | *Type:* Manual, Config Review  
+  *Objective:* Finds Windows apps that run at medium integrity when a sandbox would fit.  
+  *Steps:*
+  1. Open Process Explorer on the running app and read the Integrity Level column.
+  2. For packaged apps, read the manifest for appcontainer capabilities.
+  3. For legacy apps, check if the main process creates child processes at low integrity for parsing untrusted content.
+  *Example:* `Process Explorer -> Process -> Properties -> Security; Get-AppxPackage <name> | select Capabilities`  
+  *Expected:* The process runs in AppContainer or low integrity. Parsers for untrusted content run in a lower-privilege child.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-250; other: Microsoft AppContainer isolation documentation
+
+- [ ] **DESK-WIN-002** Check MOTW handling and SmartScreen reputation  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds installers that strip the Mark-of-the-Web, which skips SmartScreen on first run.  
+  *Steps:*
+  1. Download the installer from a browser and confirm the Zone.Identifier stream exists.
+  2. Install the app and confirm the MOTW stays until the user runs it.
+  3. Record the SmartScreen prompt on a fresh user.
+  *Example:* `Get-Item .\setup.exe -Stream Zone.Identifier; sigcheck.exe -q -mp setup.exe`  
+  *Expected:* The installer keeps the MOTW. SmartScreen shows a known-publisher prompt rather than a warning.  
+  *Refs:* desktop_top10: DA8; cwe: CWE-345; other: Microsoft Mark-of-the-Web and SmartScreen reference
+
+- [ ] **DESK-WIN-003** Check Authenticode signature, timestamp and EV certificate use  
+  *Severity if fail:* High | *Type:* Automated, Config Review  
+  *Objective:* Finds unsigned or expired-timestamp binaries that break trust or future install.  
+  *Steps:*
+  1. Run sigcheck.exe on every shipped binary and DLL.
+  2. Check the signature algorithm, the chain and the counter-signature timestamp.
+  3. Confirm the vendor uses a current code-signing certificate and, where needed, an EV certificate.
+  *Example:* `sigcheck.exe -u -e -s "C:\Program Files\Vendor"; Get-AuthenticodeSignature .\setup.exe | fl *`  
+  *Expected:* Every binary is signed with a valid certificate and a timestamp. No binary ships with a broken or missing signature.  
+  *Refs:* desktop_top10: DA8; cwe: CWE-345, CWE-494; cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet; other: Microsoft Authenticode reference
+
+- [ ] **DESK-WIN-004** Check safe DLL search path and absence of side-by-side hijack paths  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds apps that load DLLs from writable or user-controlled locations.  
+  *Steps:*
+  1. Run a DLL search with Process Monitor and record the paths probed for each DLL.
+  2. Check for calls to SetDllDirectory, LoadLibrary with a bare name, and the SafeDllSearchMode registry value.
+  3. Check manifest for safe search behaviour and for application-local manifests that force a side-by-side version.
+  *Example:* `Procmon -> Filter -> Result is NAME NOT FOUND, Path ends with .dll; dumpbin /headers app.exe | findstr Safe`  
+  *Expected:* DLLs load only from protected directories. No current-directory or user-writable path appears in the search.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-427, CWE-114; other: Microsoft Dynamic-Link Library Security reference
+
+- [ ] **DESK-WIN-005** Check mitigation policy flags (CFG, CET, ASLR, DEP, ACG)  
+  *Severity if fail:* High | *Type:* Automated, Config Review  
+  *Objective:* Finds binaries built without current exploit mitigations.  
+  *Steps:*
+  1. Run WinCheckSec or BinSkim against every binary.
+  2. Confirm each of /GUARD:CF, /CETCOMPAT, /DYNAMICBASE, /HIGHENTROPYVA, /NXCOMPAT and ACG is set.
+  3. For the running process, read ProcessMitigationPolicy for the same flags.
+  *Example:* `BinSkim.exe analyze "C:\Program Files\Vendor\*.exe,*.dll"; Get-ProcessMitigation -Id <pid>`  
+  *Expected:* Every binary and the running process use the current set of mitigations. No shipped binary turns a mitigation off.  
+  *Refs:* desktop_top10: DA6; cwe: CWE-693; other: Microsoft Exploit Protection and Process Mitigation Policies
+
+- [ ] **DESK-WIN-006** Check the app manifest for Smart App Control compatibility  
+  *Severity if fail:* Medium | *Type:* Manual, Config Review  
+  *Objective:* Finds manifests that block Smart App Control from allowing the app without a prompt.  
+  *Steps:*
+  1. Read the signed MSIX or application manifest.
+  2. Confirm the signature and timestamp are valid and the publisher is on the Microsoft reputation list.
+  3. Run the app on a machine with Smart App Control enabled and record the behaviour.
+  *Example:* `Get-AppLockerFileInformation .\setup.exe | Test-AppLockerPolicy; Check Settings -> Privacy and security -> Smart App Control`  
+  *Expected:* Smart App Control accepts the signed app or returns a known-publisher result. The manifest does not drop required fields.  
+  *Refs:* desktop_top10: DA8; cwe: CWE-345; other: Microsoft Smart App Control documentation

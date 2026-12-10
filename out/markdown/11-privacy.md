@@ -1,6 +1,81 @@
 # PRIVACY security test cases
 
-100 tests. Tick the box when the test passes.
+139 tests. Tick the box when the test passes.
+
+
+## LGPD
+
+- [ ] **PRIV-LGPD-001** Check that each processing has a lawful basis under Art. 7 or Art. 11  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds processing that runs without a valid legal basis.  
+  *Steps:*
+  1. List the processing activities in the ROPA.
+  2. For each activity note the chosen lawful basis and the justification.
+  3. Check sensitive data activities against the stricter Art. 11 list.
+  4. Compare the activity with the lawful basis to confirm the match.
+  *Example:* `ROPA review; count activities keyed to "legitimate interest" and read the balancing tests.`  
+  *Expected:* Every activity has a documented lawful basis that fits the processing. Sensitive data uses an Art. 11 basis.  
+  *Refs:* other: LGPD Art. 7, LGPD Art. 11
+
+- [ ] **PRIV-LGPD-002** Check the data subject rights flow under Art. 18  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds rights flows that miss confirmation, access, correction, anonymization, portability or deletion.  
+  *Steps:*
+  1. Send a test request for each Art. 18 right from a verified account.
+  2. Measure the response time against the 15 day window where applicable.
+  3. Check that the response is free of charge and in an accessible format.
+  4. Check the record of the request, the answer and the proof of delivery.
+  *Example:* `Send one request for each of the nine rights and compare responses with Art. 18 items.`  
+  *Expected:* Each right has a working flow, the answer is on time and the record is kept.  
+  *Refs:* other: LGPD Art. 18, LGPD Art. 19
+
+- [ ] **PRIV-LGPD-003** Check DPO (encarregado) appointment and contact details  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds organizations that process personal data without a published data protection officer.  
+  *Steps:*
+  1. Ask for the appointment document of the encarregado.
+  2. Check the public channel for contact details on the privacy notice and the main site.
+  3. Check that the DPO reports to the top management.
+  4. Check that the DPO handles data subject and ANPD contacts.
+  *Example:* `Search the site for "encarregado" and compare with the privacy notice.`  
+  *Expected:* A DPO is appointed, the contact is public and reports to top management.  
+  *Refs:* other: LGPD Art. 41
+
+- [ ] **PRIV-LGPD-004** Check international transfer safeguards under Art. 33  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds transfers out of Brazil that rely on no valid safeguard.  
+  *Steps:*
+  1. List destinations outside Brazil for personal data.
+  2. For each destination check adequacy, standard contractual clauses, binding corporate rules, consent or other Art. 33 basis.
+  3. Check that the safeguard is signed, approved by ANPD where required and up to date.
+  4. Check the privacy notice for the transfer disclosure.
+  *Example:* `Transfer register with destination, recipient, basis and document reference.`  
+  *Expected:* Each transfer has a valid Art. 33 safeguard and is disclosed in the notice.  
+  *Refs:* other: LGPD Art. 33, LGPD Art. 35
+
+- [ ] **PRIV-LGPD-005** Check incident notification to ANPD and to data subjects  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds breach flows that miss the ANPD notification in a reasonable time frame.  
+  *Steps:*
+  1. Read the incident response plan for the ANPD notification step.
+  2. Check the template for the required facts in Art. 48.
+  3. Check for the parallel notice step to affected data subjects.
+  4. Check the record of past notifications and the time to notify.
+  *Example:* `Tabletop with a mock breach and measure the time to the mock ANPD notice.`  
+  *Expected:* The plan has an ANPD notice step with the required facts, a data subject notice step and recorded past use.  
+  *Refs:* other: LGPD Art. 48
+
+- [ ] **PRIV-LGPD-006** Check processing of children and adolescents data  
+  *Severity if fail:* High | *Type:* Config Review, Manual  
+  *Objective:* Finds flows that process children data without parental consent or outside the best interest principle.  
+  *Steps:*
+  1. List flows that collect data from users under 18.
+  2. Check the parental consent flow for specific and prominent consent.
+  3. Check the data minimization for children, including games and surveys.
+  4. Check the privacy notice for a plain language version for children.
+  *Example:* `Review the sign-up and in-app flows for users under 18 and the records of parental consent.`  
+  *Expected:* Children data is processed in the best interest, with parental consent where required and plain notices.  
+  *Refs:* other: LGPD Art. 14
 
 
 ## BREACH
@@ -206,6 +281,105 @@
   *Refs:* privacy_top10: P9, P3; other: GDPR Art. 12
 
 
+## EU-AI-ACT
+
+- [ ] **PRIV-EUAI-001** Check the risk class determination for each AI system  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds AI systems that run without a documented risk class under the EU AI Act.  
+  *Steps:*
+  1. List the AI systems used, built or placed on the EU market.
+  2. For each decide the risk class, such as prohibited, high risk, limited risk or minimal risk.
+  3. Check the justification against the Annex III use cases and the general criteria.
+  4. Check the review cadence and the next review date.
+  *Example:* `AI register with system name, risk class, justification and review date.`  
+  *Expected:* Each AI system has a risk class with a documented justification and a review date.  
+  *Refs:* other: EU AI Act Art. 6, EU AI Act Annex III
+
+- [ ] **PRIV-EUAI-002** Check that prohibited AI practices are not used  
+  *Severity if fail:* Critical | *Type:* Config Review, Manual  
+  *Objective:* Finds AI practices that are banned under Art. 5.  
+  *Steps:*
+  1. Check the system against the Art. 5 ban list, such as subliminal manipulation, exploitation of vulnerabilities, social scoring, untargeted facial image scraping, emotion recognition at workplace or school, biometric categorization of sensitive attributes and real time remote biometric identification in public spaces by law enforcement outside the narrow exceptions.
+  2. Check the design docs for intended use, foreseeable misuse and mitigations.
+  3. Check the deployment contract for a ban on prohibited use by customers.
+  4. Check the record of the review by a senior AI governance body.
+  *Example:* `Compare the system behavior and deployment terms with the Art. 5 ban list.`  
+  *Expected:* No system operates in a banned practice. A sign off by a senior body is on file.  
+  *Refs:* other: EU AI Act Art. 5
+
+- [ ] **PRIV-EUAI-003** Check high risk AI system registration in the EU database  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds high risk AI systems that are placed on the market without registration.  
+  *Steps:*
+  1. Check the risk class of the system and whether Annex III applies.
+  2. Check the registration record in the EU database for high risk AI systems.
+  3. Check the system information kept up to date in the database.
+  4. Check the role of the registrant, such as provider or deployer.
+  *Example:* `Compare the EU database entry with the AI register and the deployed system.`  
+  *Expected:* Each high risk system is registered with current information and the right role.  
+  *Refs:* other: EU AI Act Art. 49, EU AI Act Art. 71
+
+- [ ] **PRIV-EUAI-004** Check transparency obligations for AI that interacts with people  
+  *Severity if fail:* High | *Type:* Config Review, Manual  
+  *Objective:* Finds chatbots, generated content and emotion recognition flows that do not disclose their AI nature.  
+  *Steps:*
+  1. List flows that use a chatbot, generate audio, image or video content, or run emotion recognition or biometric categorization.
+  2. Check the disclosure shown to the natural person.
+  3. Check that generated or manipulated content is marked in a machine readable form.
+  4. Check that deep fakes are labelled as such.
+  *Example:* `Open the chatbot and the content pages and check for the AI disclosure and the deep fake label.`  
+  *Expected:* AI interactions and AI generated content are disclosed and labelled in machine readable form.  
+  *Refs:* other: EU AI Act Art. 50
+
+- [ ] **PRIV-EUAI-005** Check GPAI model documentation and training data summary  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds general purpose AI models that are placed on the market without the required documentation.  
+  *Steps:*
+  1. Check whether the model is a general purpose AI model and whether it reaches systemic risk thresholds.
+  2. Check the technical documentation under Annex XI and the Annex XII info for downstream providers.
+  3. Check the training data summary required for GPAI providers.
+  4. Check the copyright policy that respects reservation of rights under Art. 4(3) of Directive 2019/790.
+  *Example:* `Compare the published model documentation with Annex XI and Annex XII.`  
+  *Expected:* GPAI documentation, downstream information, training data summary and copyright policy are in place.  
+  *Refs:* other: EU AI Act Art. 53, EU AI Act Annex XI, EU AI Act Annex XII
+
+- [ ] **PRIV-EUAI-006** Check post market monitoring for high risk AI systems  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds high risk systems without a post market monitoring plan or an active log of performance.  
+  *Steps:*
+  1. Ask for the post market monitoring plan.
+  2. Check the collection of performance, accuracy and incident data in production.
+  3. Check the trigger for corrective action and the record of past actions.
+  4. Check the review by the quality management system under Art. 17.
+  *Example:* `Review the last monitoring report and the corrective action register.`  
+  *Expected:* A monitoring plan is active, data is collected, corrective actions are recorded and QMS reviews are on file.  
+  *Refs:* other: EU AI Act Art. 72, EU AI Act Art. 17
+
+- [ ] **PRIV-EUAI-007** Check serious incident reporting within 15 days to the market surveillance authority  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds providers that do not report serious incidents to the market surveillance authority in the required time.  
+  *Steps:*
+  1. Read the incident response plan for the serious incident step.
+  2. Check the definition of a serious incident, such as death, serious injury or breach of fundamental rights.
+  3. Check the record of past reports and the time to report, within 15 days or shorter where health or widespread harm is at stake.
+  4. Check the parallel step to the deployer and the affected persons.
+  *Example:* `Tabletop with a mock serious incident and track the time to the mock report.`  
+  *Expected:* The plan reports serious incidents within the required time, and shorter where required, with past reports on file.  
+  *Refs:* other: EU AI Act Art. 73
+
+- [ ] **PRIV-EUAI-008** Check conformity assessment and CE marking for high risk AI systems  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds high risk systems placed on the market without a conformity assessment or CE marking.  
+  *Steps:*
+  1. Check the risk class and the conformity route, such as internal control under Annex VI or notified body under Annex VII.
+  2. Ask for the technical documentation under Annex IV.
+  3. Check the EU declaration of conformity.
+  4. Check the CE marking on the product or its documentation.
+  *Example:* `Compare the declaration of conformity with the technical documentation and the CE marking.`  
+  *Expected:* A high risk system has the right conformity route, technical documentation, declaration and CE marking.  
+  *Refs:* other: EU AI Act Art. 43, EU AI Act Art. 47, EU AI Act Art. 48, EU AI Act Annex IV
+
+
 ## GOV
 
 - [ ] **PRIV-GOV-001** Check that a record of processing activities exists and is current  
@@ -267,6 +441,81 @@
   *Example:* `Document review: decision logic description, review procedure.`  
   *Expected:* Automated decisions with significant effect have a notice, a human review path and an objection path.  
   *Refs:* privacy_top10: P4, P5; other: GDPR Art. 13, GDPR Art. 22
+
+
+## DPDP
+
+- [ ] **PRIV-DPDP-001** Check the consent notice is offered in the listed languages  
+  *Severity if fail:* High | *Type:* Config Review, Manual  
+  *Objective:* Finds collection flows that show the notice in English only, outside the languages of the Eighth Schedule.  
+  *Steps:*
+  1. List the collection flows and the languages offered for the notice.
+  2. Open the notice link shown at each flow.
+  3. Check the notice content against Sec. 5 items, such as items of personal data, purposes, grievance rights and complaint route.
+  4. Check the record of the language choice for each data principal.
+  *Example:* `Open the sign-up flow and switch the language to confirm the notice shows in the chosen Schedule language.`  
+  *Expected:* The notice is offered in English and in the Schedule languages. Content matches Sec. 5.  
+  *Refs:* other: DPDP Sec. 5, DPDP Sec. 6
+
+- [ ] **PRIV-DPDP-002** Check verifiable parental consent for children data  
+  *Severity if fail:* Critical | *Type:* Config Review, Manual  
+  *Objective:* Finds flows that process data of a person under 18 without verifiable parental consent.  
+  *Steps:*
+  1. List the collection flows that may reach a person under 18.
+  2. Check the age signal, such as declared age, parental email or verified ID of the parent.
+  3. Check the verification step and the record of the parental consent.
+  4. Check the ban on tracking, targeted advertising and behavioral monitoring of children.
+  *Example:* `Open a sign-up with a declared age under 18 and track the consent flow.`  
+  *Expected:* Children data uses verifiable parental consent and the ban on tracking and targeted advertising is enforced.  
+  *Refs:* other: DPDP Sec. 9
+
+- [ ] **PRIV-DPDP-003** Check Significant Data Fiduciary (SDF) extra duties  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds SDFs that do not meet the extra duties when designated.  
+  *Steps:*
+  1. Check if the fiduciary is a Significant Data Fiduciary by designation.
+  2. Check for a Data Protection Officer based in India who reports to the board.
+  3. Check for an independent data auditor and the last audit report.
+  4. Check for a periodic Data Protection Impact Assessment on relevant processing.
+  *Example:* `Ask for the DPO appointment, the auditor report and the latest DPIA.`  
+  *Expected:* An SDF has a DPO in India, an independent auditor, DPIAs and other extra duties as listed.  
+  *Refs:* other: DPDP Sec. 10
+
+- [ ] **PRIV-DPDP-004** Check the data principal rights flow  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds rights flows that miss confirmation, access, correction, completion, erasure or grievance redressal.  
+  *Steps:*
+  1. Send a test request for each Sec. 11 to 13 right from a verified account.
+  2. Measure the time against the published response window and the consent manager route.
+  3. Check the record of the request and the proof of delivery.
+  4. Check the nomination feature under Sec. 14.
+  *Example:* `Send one request for each right and compare response time with the published commitment.`  
+  *Expected:* Each right has a working flow, the response is on time and the record is kept.  
+  *Refs:* other: DPDP Sec. 11, DPDP Sec. 12, DPDP Sec. 13, DPDP Sec. 14
+
+- [ ] **PRIV-DPDP-005** Check grievance redressal officer and the board route  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds fiduciaries that do not publish a grievance officer or lack an escalation to the Data Protection Board of India.  
+  *Steps:*
+  1. Check the privacy notice for the grievance officer contact.
+  2. Send a test grievance and measure the response time and quality.
+  3. Check the escalation note to the Data Protection Board of India.
+  4. Check the record of grievances and outcomes.
+  *Example:* `Send a test grievance by email and track the response, closure and escalation path.`  
+  *Expected:* A grievance officer is published, responds within the committed window and the board escalation path is visible.  
+  *Refs:* other: DPDP Sec. 8(10), DPDP Sec. 13(3)
+
+- [ ] **PRIV-DPDP-006** Check cross-border transfer against the Central Government notified list  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds transfers out of India to destinations that the Central Government has restricted.  
+  *Steps:*
+  1. List destinations outside India for personal data.
+  2. Check the Central Government notified list for restricted destinations.
+  3. Check that transfers to other destinations rest on the general rule under Sec. 16 or a sector rule that is stricter.
+  4. Check the record of the destination check and the review cadence.
+  *Example:* `Transfer register with destination, recipient and reference to the notified list.`  
+  *Expected:* No transfer reaches a restricted destination. Other transfers rest on Sec. 16 or stricter sector rules. The register is current.  
+  *Refs:* other: DPDP Sec. 16
 
 
 ## MINIM
@@ -542,6 +791,81 @@
   *See:* WEB-DEP-001
 
 
+## PDPA
+
+- [ ] **PRIV-PDPA-001** Check consent, deemed consent and notification of purpose  
+  *Severity if fail:* High | *Type:* Config Review, Manual  
+  *Objective:* Finds collection flows that rely on an invalid or absent consent.  
+  *Steps:*
+  1. List the collection flows and the consent choices offered for each.
+  2. Check the notification of purpose shown at collection.
+  3. Check deemed consent by conduct against the test in Sec. 15 and the exceptions in Sec. 15A and 15B.
+  4. Check that consent for new purposes requires fresh action.
+  *Example:* `Review the sign-up, marketing opt-in and in-app flows against the notification.`  
+  *Expected:* Each flow has a clear purpose notification, consent is obtained or valid by deemed consent and new purposes ask again.  
+  *Refs:* other: PDPA Sec. 13, PDPA Sec. 14, PDPA Sec. 15, PDPA Sec. 20
+
+- [ ] **PRIV-PDPA-002** Check purpose limitation and the written policy  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds processing that goes beyond the purposes that the organization has told consumers.  
+  *Steps:*
+  1. Read the published data protection policy and the purposes listed.
+  2. Compare the actual processing with the listed purposes.
+  3. Check that secondary use has a fresh basis.
+  4. Check that staff can see the policy and training records exist.
+  *Example:* `Compare notice purposes with warehouse job catalog and model training sources.`  
+  *Expected:* Actual processing fits the listed purposes. Secondary use has a fresh basis. Staff are trained.  
+  *Refs:* other: PDPA Sec. 18, PDPA Sec. 12
+
+- [ ] **PRIV-PDPA-003** Check Do Not Call Registry checks for marketing messages  
+  *Severity if fail:* High | *Type:* Config Review, Automated  
+  *Objective:* Finds marketing messages to numbers that are on the Do Not Call Registry.  
+  *Steps:*
+  1. List the marketing channels, such as voice calls, SMS and fax.
+  2. Check the DNC registry lookup step in the message pipeline.
+  3. Check the record that proves the check and the opt-out of any exempt channel.
+  4. Check the exception of a clear and unambiguous consent and its record.
+  *Example:* `Compare a daily send list with the DNC register lookups of that day.`  
+  *Expected:* Every send to a Singapore number is preceded by a DNC check or a documented consent exception.  
+  *Refs:* other: PDPA Sec. 43, PDPA Sec. 36
+
+- [ ] **PRIV-PDPA-004** Check data breach notification within three days to PDPC  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds breach flows that miss the three day notification to the PDPC.  
+  *Steps:*
+  1. Read the incident response plan for the PDPC notice step.
+  2. Check the threshold tests, such as significant harm and significant scale.
+  3. Check the parallel notice step to affected individuals.
+  4. Check the record of past notifications and time to notify.
+  *Example:* `Tabletop with a mock breach of 500 records and track the time to PDPC notice.`  
+  *Expected:* The plan sends the PDPC notice within three calendar days where the threshold is met and notifies individuals where likely harm is high.  
+  *Refs:* other: PDPA Sec. 26A, PDPA Sec. 26B, PDPA Sec. 26D
+
+- [ ] **PRIV-PDPA-005** Check the appointment and training of the Data Protection Officer  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds organizations without a named DPO or with a DPO with no training.  
+  *Steps:*
+  1. Ask for the DPO appointment and the business contact point.
+  2. Check that the DPO contact is public and accessible from the main site.
+  3. Check that the DPO has training and clear duties.
+  4. Check that the DPO handles complaints and PDPC contacts.
+  *Example:* `Search the site for "Data Protection Officer" and compare with the appointment letter.`  
+  *Expected:* A DPO is appointed, trained and publicly reachable.  
+  *Refs:* other: PDPA Sec. 11
+
+- [ ] **PRIV-PDPA-006** Check cross-border transfer limitations  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds transfers out of Singapore that rely on no valid transfer tool.  
+  *Steps:*
+  1. List destinations outside Singapore for personal data.
+  2. For each destination check the transfer tool, such as a contract that binds the recipient to a comparable standard, binding corporate rules or consent.
+  3. Check that transfer tools include specific data protection clauses.
+  4. Check the privacy notice for the transfer disclosure.
+  *Example:* `Transfer register with destination, recipient and transfer tool.`  
+  *Expected:* Each transfer rests on a transfer tool that binds the recipient to a comparable standard. The notice discloses transfers.  
+  *Refs:* other: PDPA Sec. 26, PDPA Regs Part 3
+
+
 ## SHARE
 
 - [ ] **PRIV-SHARE-001** Find all third parties that receive personal data in application traffic  
@@ -604,6 +928,168 @@
   *Example:* `Browser developer tools Network tab; check the Referrer-Policy header.`  
   *Expected:* The application loads external content only from documented hosts. Referrer data is limited. Users can block external content.  
   *Refs:* privacy_top10: P2; other: GDPR Art. 5, GDPR Art. 25; cheatsheet: User_Privacy_Protection_Cheat_Sheet
+
+
+## UKDPA
+
+- [ ] **PRIV-UKDPA-001** Check Art. 27 UK representative for a non-UK controller  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds non-UK controllers that process UK personal data without a UK representative.  
+  *Steps:*
+  1. Check whether the controller is established in the UK.
+  2. If not, check the Art. 27 exemption against the activity, such as occasional processing or low-risk processing.
+  3. Check the published UK representative with name and contact in the privacy notice.
+  4. Check that data subjects and the ICO can reach the representative in the UK.
+  *Example:* `Search the privacy notice for "UK representative" and compare with the Art. 27 exemption tests.`  
+  *Expected:* A UK representative is appointed where required and published in the notice.  
+  *Refs:* other: UK GDPR Art. 27
+
+- [ ] **PRIV-UKDPA-002** Check ICO reporting within 72 hours for a notifiable breach  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds breach flows that miss the ICO notice within 72 hours.  
+  *Steps:*
+  1. Read the incident response plan for the ICO notice step.
+  2. Check the notifiable breach test against the risk to rights and freedoms.
+  3. Check the template for the required facts in Art. 33(3).
+  4. Check the parallel notice step to data subjects where the risk is high.
+  *Example:* `Tabletop with a mock breach and measure the time to the mock ICO notice.`  
+  *Expected:* The plan has a 72 hour ICO notice step, a risk test and a data subject notice step for high risk cases.  
+  *Refs:* other: UK GDPR Art. 33, UK GDPR Art. 34
+
+- [ ] **PRIV-UKDPA-003** Check the Age Appropriate Design Code standards for a service likely used by children  
+  *Severity if fail:* High | *Type:* Config Review, Manual  
+  *Objective:* Finds services that are likely to be accessed by children without the Children's Code standards.  
+  *Steps:*
+  1. Check the likelihood test against the service audience, such as public services, education and games.
+  2. Check the standards in the Children's Code, such as data minimization, default privacy, nudge techniques and profiling.
+  3. Check the DPIA for the service and its children risk section.
+  4. Check the age signal and the response tailored to age bands.
+  *Example:* `Open the service with a child age band and compare the default settings with the Code standards.`  
+  *Expected:* Default settings are high privacy, nudge techniques and profiling are not used and the DPIA covers children risks.  
+  *Refs:* other: UK Children's Code, UK GDPR Art. 25
+
+- [ ] **PRIV-UKDPA-004** Check international transfers under IDTA, Addendum or UK-US Data Bridge  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds transfers out of the UK that rely on no valid transfer tool.  
+  *Steps:*
+  1. List destinations outside the UK for personal data.
+  2. For each destination check the transfer tool, such as adequacy, UK Data Bridge for the US, International Data Transfer Agreement or the UK Addendum to the EU SCCs.
+  3. Check the Transfer Risk Assessment signed by the controller.
+  4. Check the privacy notice for the transfer disclosure.
+  *Example:* `Transfer register with destination, recipient, tool and TRA reference.`  
+  *Expected:* Each transfer rests on a valid UK transfer tool with a signed TRA. The notice discloses transfers.  
+  *Refs:* other: UK GDPR Art. 46, IDTA 2022, UK-US Data Bridge
+
+- [ ] **PRIV-UKDPA-005** Check DPIA for high risk processing  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds high risk processing that runs without a DPIA or with a DPIA that misses required content.  
+  *Steps:*
+  1. List processing that meets a high risk test in the ICO guidance, such as large scale sensitive data or new technologies.
+  2. For each check the DPIA for a description, necessity, risks and measures.
+  3. Check the ICO prior consultation step where residual risk is high.
+  4. Check the review cadence of each DPIA.
+  *Example:* `DPIA register with trigger, status, risk level and review date.`  
+  *Expected:* Each high risk activity has a current DPIA with required content and a prior consultation where needed.  
+  *Refs:* other: UK GDPR Art. 35, UK GDPR Art. 36
+
+
+## CCPA
+
+- [ ] **PRIV-CCPA-001** Check the at-collection notice lists categories, purposes and sources  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual  
+  *Objective:* Finds collection points that process personal information without the required notice.  
+  *Steps:*
+  1. List the entry points that collect personal information.
+  2. Open the at-collection notice shown or linked at each point.
+  3. Check that the notice names the categories of personal information, the purposes, the categories of third parties and the retention period.
+  4. Check that the notice names a right-to-know, right-to-delete and right-to-opt-out link.
+  *Example:* `Review the sign-up form, cookie banner and in-app forms against the privacy notice.`  
+  *Expected:* Each collection point shows a notice with categories, purposes, third-party categories, retention and links to the consumer rights pages.  
+  *Refs:* privacy_top10: P5; other: CCPA Cal. Civ. Code 1798.100(a), CCPA Cal. Civ. Code 1798.100(b), CPRA Cal. Civ. Code 1798.100(e)
+
+- [ ] **PRIV-CCPA-002** Check the right-to-know disclosure flow  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds disclosure flows that miss required categories or take longer than the statutory window.  
+  *Steps:*
+  1. Open the right-to-know request form and send a test request with a verified consumer account.
+  2. Measure the time from request to confirmation and from request to delivery.
+  3. Check that the response lists categories collected, categories sold or shared, categories of sources and third parties and specific pieces of information.
+  4. Check that the response covers the look-back window agreed for the business.
+  *Example:* `Test request; expect confirmation within 10 business days and delivery within 45 calendar days.`  
+  *Expected:* The response confirms within 10 business days, delivers within 45 calendar days and holds every required category.  
+  *Refs:* other: CCPA Cal. Civ. Code 1798.110, CCPA Cal. Civ. Code 1798.130
+
+- [ ] **PRIV-CCPA-003** Check the right-to-delete flow and downstream propagation  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Finds delete flows that leave personal information in backups, logs or service providers.  
+  *Steps:*
+  1. Send a verified delete request for a test account.
+  2. Check that the data of the account is removed from primary stores, analytics stores and search indexes.
+  3. Ask the service providers and contractors for their delete confirmation.
+  4. Check that the business records a deletion log with scope, exceptions and date.
+  *Example:* `Follow the test account through warehouses, cache and third-party processors.`  
+  *Expected:* Personal information is deleted or deidentified in the business and at service providers. The log records the scope and any statutory exception.  
+  *Refs:* other: CCPA Cal. Civ. Code 1798.105, CPRA Cal. Civ. Code 1798.105(c)
+
+- [ ] **PRIV-CCPA-004** Check that the Do Not Sell or Share link honors Global Privacy Control  
+  *Severity if fail:* High | *Type:* Manual, Automated  
+  *Objective:* Finds opt-out flows that ignore the GPC browser signal.  
+  *Steps:*
+  1. Open the landing page with a browser that sends the Sec-GPC header.
+  2. Check that the business treats the signal as a valid opt-out of sale and sharing without further action.
+  3. Open the Do Not Sell or Share link and check the form flow for a consumer without an account.
+  4. Check that the opt-out persists for the browser and for any linked account.
+  *Example:* `curl -I https://site.example -H 'Sec-GPC: 1' and compare analytics tags before and after.`  
+  *Expected:* The site honors Sec-GPC as a verified opt-out, the link is reachable from the footer and the choice persists.  
+  *Refs:* other: CPRA Cal. Civ. Code 1798.135, CCPA Regs 11 CCR 7025
+
+- [ ] **PRIV-CCPA-005** Check the right-to-correct flow  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds correction flows that reject valid evidence or do not propagate changes.  
+  *Steps:*
+  1. Send a correction request for a test account with supporting evidence.
+  2. Check that the business reviews the evidence and the nature of the information.
+  3. Check that the corrected value propagates to service providers and downstream data stores.
+  4. Measure the time from request to correction.
+  *Example:* `Change a stored name or address and track the update through profile stores and warehouses.`  
+  *Expected:* The correction is applied, propagated and logged within the statutory window. Refusals cite a documented reason.  
+  *Refs:* other: CPRA Cal. Civ. Code 1798.106
+
+- [ ] **PRIV-CCPA-006** Check the right-to-limit-use of sensitive personal information  
+  *Severity if fail:* High | *Type:* Config Review, Manual  
+  *Objective:* Finds flows that use sensitive personal information beyond permitted purposes after a limit request.  
+  *Steps:*
+  1. List the sensitive personal information fields processed, such as government ID, precise geolocation, account credentials, racial or ethnic origin, health, sex life, contents of mail and biometric identifiers.
+  2. Send a limit-use request for a test account.
+  3. Check that use is limited to the business purposes allowed by the regulation.
+  4. Check that profiling, targeted advertising and training uses stop.
+  *Example:* `Compare a fresh request with the data flows for an account that chose to limit sensitive use.`  
+  *Expected:* Use of sensitive personal information is limited to the permitted purposes. The limit propagates to service providers.  
+  *Refs:* other: CPRA Cal. Civ. Code 1798.121, CCPA Regs 11 CCR 7027
+
+- [ ] **PRIV-CCPA-007** Check service-provider and contractor contract clauses  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds processors that handle personal information without the required written terms.  
+  *Steps:*
+  1. List the service providers, contractors and third parties that receive personal information.
+  2. Read the contract of each for the required clauses, such as purpose limitation, return or delete on end, audit right and ban on sale.
+  3. Check for clauses that allow combining personal information from other sources.
+  4. Check that the business holds an up-to-date register of these contracts.
+  *Example:* `Spreadsheet of third parties with contract review status and clause tick list.`  
+  *Expected:* Each service provider and contractor has written terms with the required clauses. The register is current.  
+  *Refs:* other: CCPA Cal. Civ. Code 1798.140(ag), CCPA Cal. Civ. Code 1798.140(ah), CPRA Regs 11 CCR 7051
+
+- [ ] **PRIV-CCPA-008** Check financial-incentive and non-discrimination notice  
+  *Severity if fail:* Low | *Type:* Config Review, Manual  
+  *Objective:* Finds loyalty programs or price differences that are not justified or disclosed.  
+  *Steps:*
+  1. List the loyalty, discount and other programs that use personal information.
+  2. Open the financial-incentive notice for each program.
+  3. Check that the notice names the material terms and a good-faith estimate of the value of the information.
+  4. Check that a consumer who refuses the program still gets the base service without a prohibited penalty.
+  *Example:* `Compare the price shown to a consumer who refuses the loyalty program with the price shown to a member for the same good.`  
+  *Expected:* Each program has a notice with material terms and value estimate. Refusal does not trigger a prohibited price or service change.  
+  *Refs:* other: CCPA Cal. Civ. Code 1798.125, CCPA Cal. Civ. Code 1798.125(b)
 
 
 ## VNAUTO

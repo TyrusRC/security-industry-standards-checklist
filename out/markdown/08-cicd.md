@@ -1,6 +1,6 @@
 # CICD security test cases
 
-107 tests. Tick the box when the test passes.
+117 tests. Tick the box when the test passes.
 
 
 ## ART
@@ -25,7 +25,7 @@
   2. Make sure signing uses the identity of the CI workflow.
   3. Find the verification step before deploy or install.
   4. Try to deploy an unsigned test artifact to a test environment.
-  *Example:* `cosign sign IMAGE@sha256:DIGEST; cosign verify --certificate-identity-regexp '^https://github.com/ORG/REPO/' --certificate-oidc-issuer https://token.actions.githubusercontent.com IMAGE@sha256:DIGEST`  
+  *Example:* `cosign sign IMAGE@sha256:DIGEST; verify with the signer identity bound to the CI workflow — GitHub: --certificate-identity-regexp '^https://github.com/ORG/REPO/' --certificate-oidc-issuer https://token.actions.githubusercontent.com; GitLab: --certificate-identity-regexp '^https://gitlab.com/ORG/REPO//.gitlab-ci.yml@refs/heads/main$' --certificate-oidc-issuer https://gitlab.com; Azure DevOps: --certificate-identity-regexp '^https://dev.azure.com/ORG/PROJECT/' --certificate-oidc-issuer https://vstoken.dev.azure.com/ORG-ID`  
   *Expected:* The pipeline signs every release artifact. The deploy step checks the signature, the signer identity and the digest, and rejects unsigned artifacts.  
   *Refs:* owasp_top10: A03:2025, A08:2025; cicd_top10: CICD-SEC-9, CICD-SEC-1; cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet, Docker_Security_Cheat_Sheet, NPM_Security_Cheat_Sheet, CI_CD_Security_Cheat_Sheet; cwe: CWE-494, CWE-345; capec: CAPEC-206; attack: T1195.002, T1554; nist_800_53: SI-7, CM-14, SR-11; other: SSDF PS.2.1
 
@@ -114,6 +114,80 @@
   *Example:* `oras discover IMAGE@sha256:DIGEST; cosign tree IMAGE@sha256:DIGEST`  
   *Expected:* The original SBOM, signed evidence and provenance exist for each release. Write access to the store is limited.  
   *Refs:* owasp_top10: A03:2025; cicd_top10: CICD-SEC-9; cheatsheet: Dependency_Graph_SBOM_Cheat_Sheet; cwe: CWE-353; nist_800_53: SR-4; other: SSDF PS.3.1, SSDF PS.3.2
+
+- [ ] **CICD-ART-010** Check that release workflows do not restore or save caches  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds cache poisoning that gives an attacker code in a release or access to production secrets.  
+  *Steps:*
+  1. List the workflows that build, release or publish packages.
+  2. Look for cache steps and for built-in cache options in setup actions.
+  3. Make sure release and publish workflows use no cache.
+  4. Make sure workflows that share a cache with a release workflow cannot be started by untrusted users.
+  *Example:* `grep -rnE 'actions/cache|cache:' .github/workflows; zizmor --pedantic .github/workflows/  # cache-poisoning rule`  
+  *Expected:* Release and publish workflows do not use any cache. Untrusted workflows cannot write to a cache that a release workflow reads.  
+  *Refs:* cicd_top10: CICD-SEC-9, CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-345; attack: T1195.002
+
+- [ ] **CICD-ART-011** Test container image for cosign signature and SLSA provenance  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find registries that accept unsigned images or that lack a cosign attestation for the build provenance.  
+  *Steps:*
+  1. List images pushed to the production registry in the last 30 days.
+  2. Check each image signature against the expected public key with cosign.
+  3. Check each image for a SLSA provenance attestation.
+  4. Check Kubernetes admission for a policy that refuses unsigned images.
+  *Example:* `cosign verify --key cosign.pub <registry>/<image>:<tag> ; cosign verify-attestation --type slsaprovenance`  
+  *Expected:* Every production image carries a cosign signature and a SLSA provenance attestation, and admission refuses an unsigned image.  
+  *Refs:* cwe: CWE-347, CWE-494; attack: T1195.002; cicd_top10: CICD-SEC-4, CICD-SEC-10; other: https://docs.sigstore.dev/cosign/overview/
+
+- [ ] **CICD-ART-012** Check SLSA provenance level and attestation verification at deploy  
+  *Severity if fail:* High | *Type:* Config Review, Automated  
+  *Objective:* Finds pipelines that claim a SLSA level the build platform does not meet, or deploy steps that do not verify the provenance attestation.  
+  *Steps:*
+  1. Read the claimed SLSA level for the build platform.
+  2. Check that the provenance attestation is produced by the build platform, not by the developer.
+  3. Pull one release artifact and read its in-toto provenance predicate.
+  4. Make sure the deploy step verifies the predicate type, the builder id and the source repo and tag.
+  5. Try to deploy an artifact whose provenance names a different builder or source.
+  *Example:* `cosign verify-attestation --type slsaprovenance --certificate-identity-regexp ... IMAGE@sha256:DIGEST | jq '.payload | @base64d | fromjson | .predicate' ; compare predicate.builder.id and predicate.invocation.configSource.uri with the allowed list`  
+  *Expected:* Provenance is generated by the build platform and matches the claimed SLSA level. Deploy rejects any artifact whose provenance names an unknown builder, source repo or ref.  
+  *Refs:* owasp_top10: A08:2025; cicd_top10: CICD-SEC-9; cwe: CWE-345, CWE-494; attack: T1195.002; nist_800_53: SR-4, SR-11, SI-7; other: SLSA v1.0 Build L3, in-toto Attestation Framework v1.0
+
+- [ ] **CICD-ART-013** Check in-toto attestation policy is enforced at admission  
+  *Severity if fail:* High | *Type:* Config Review, Automated  
+  *Objective:* Finds deploy or admission controllers that accept artifacts without the full chain of in-toto attestations the policy requires.  
+  *Steps:*
+  1. Read the admission policy and list the attestation predicate types it requires, such as provenance, SBOM, vuln scan and test results.
+  2. Pull one production artifact and list every attestation that exists for it.
+  3. Try to admit an artifact that is missing one required predicate type.
+  4. Try to admit an artifact whose attestations are signed by an identity not in the policy.
+  *Example:* `cosign tree IMAGE@sha256:DIGEST ; kyverno apply policy.yaml --resource test-image.yaml ; opa eval -d policy.rego -i input.json 'data.cicd.allow'`  
+  *Expected:* Admission refuses any artifact that is missing a required attestation type, or that has one signed by an unknown identity. The policy is written and under version control.  
+  *Refs:* cicd_top10: CICD-SEC-9, CICD-SEC-10; cwe: CWE-345, CWE-347; nist_800_53: CM-14, SI-7, SR-11; other: in-toto Attestation Framework v1.0, SLSA v1.0 Verification
+
+- [ ] **CICD-ART-014** Check Sigstore Rekor transparency log inclusion and consistency proof  
+  *Severity if fail:* Medium | *Type:* Config Review, Automated  
+  *Objective:* Finds signatures that were never written to the Rekor transparency log, or verification steps that trust a log entry without a consistency proof.  
+  *Steps:*
+  1. Pick one release signature and read the log index from its bundle.
+  2. Fetch the Rekor inclusion proof for that log index.
+  3. Fetch a consistency proof between two signed tree heads at different times.
+  4. Make sure verify-time code checks both the inclusion proof and the consistency proof against a pinned log public key.
+  5. Try to verify a signature whose bundle has no inclusion proof.
+  *Example:* `rekor-cli get --log-index N ; rekor-cli loginfo ; cosign verify --rekor-url https://rekor.sigstore.dev --insecure-ignore-tlog=false IMAGE@sha256:DIGEST`  
+  *Expected:* Every release signature has a Rekor inclusion proof. Verification checks inclusion and consistency against a pinned log key and refuses a bundle with no proof.  
+  *Refs:* cicd_top10: CICD-SEC-9; cwe: CWE-347, CWE-345; nist_800_53: SI-7, AU-10; other: Sigstore Rekor transparency log, RFC 6962 Certificate Transparency
+
+- [ ] **CICD-ART-015** Check SBOM diff between consecutive builds for unexpected changes  
+  *Severity if fail:* Medium | *Type:* Automated, Config Review  
+  *Objective:* Finds silent additions or version bumps of dependencies that no commit explains, which can hide a dependency confusion or typosquat push.  
+  *Steps:*
+  1. Pull the SBOMs for the last two production builds in the same format, such as CycloneDX or SPDX.
+  2. Diff the component list, the versions, the licences and the supplier fields.
+  3. For each change, find the commit, pull request or dependency update ticket that justifies it.
+  4. Flag any new or changed component that has no matching change in source.
+  *Example:* `syft IMAGE@sha256:NEW -o cyclonedx-json > new.json ; syft IMAGE@sha256:OLD -o cyclonedx-json > old.json ; cyclonedx-cli diff old.json new.json ; or: cdxgen + bom-diff`  
+  *Expected:* Every change between consecutive SBOMs matches a code or dependency change under version control. Unexplained changes are blocked or reviewed before release.  
+  *Refs:* owasp_top10: A06:2025, A08:2025; cicd_top10: CICD-SEC-3, CICD-SEC-9; cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-1104; nist_800_53: SR-3, SR-4, CM-8; other: CycloneDX SBOM, SPDX SBOM
 
 
 ## CFG
@@ -390,6 +464,92 @@
   *Refs:* cicd_top10: CICD-SEC-6, CICD-SEC-5; cheatsheet: Secrets_Management_Cheat_Sheet; cwe: CWE-522; nist_800_53: AC-6  
   *See:* WEB-SECRET-001
 
+- [ ] **CICD-CRED-012** Check that reusable workflows do not use secrets inherit  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds called workflows that receive secrets they do not need.  
+  *Steps:*
+  1. Search the workflows for secrets: inherit on jobs that call reusable workflows.
+  2. Make sure the caller passes only the secrets that the called workflow needs.
+  3. Look at the environment that the called workflow selects. Note that its secrets can override passed secrets.
+  4. Make sure secrets are set at step level or in an environment, not at job level.
+  *Example:* `grep -rn 'secrets: inherit' .github/workflows; zizmor .github/workflows/`  
+  *Expected:* No workflow uses secrets: inherit. Each secret is passed by name and limited to the step or environment that needs it.  
+  *Refs:* cicd_top10: CICD-SEC-6, CICD-SEC-5; cheatsheet: GitHub_Actions_Security_Cheat_Sheet, Secrets_Management_Cheat_Sheet; cwe: CWE-522, CWE-250
+
+- [ ] **CICD-CRED-013** Check that actions/checkout does not persist credentials  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds workflows that leave Git credentials in the workspace for later steps to steal.  
+  *Steps:*
+  1. Search the workflows for each use of actions/checkout.
+  2. Make sure persist-credentials is false unless a later step needs Git write access.
+  3. For each exception, make sure a later step really uses the stored credential.
+  *Example:* `grep -rn -A4 'actions/checkout' .github/workflows | grep persist-credentials; zizmor .github/workflows/  # artipacked rule`  
+  *Expected:* Each checkout step sets persist-credentials to false. Exceptions have a documented Git operation that needs the credential.  
+  *Refs:* cicd_top10: CICD-SEC-6; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-522
+
+- [ ] **CICD-CRED-014** Check the trust policy of workload identity federation  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds trust policies that admit other tenants, repositories or branches.  
+  *Steps:*
+  1. Read the trust policy of each federated cloud role or identity.
+  2. Make sure the policy names the exact issuer, the expected audience and the allowed subject.
+  3. Make sure the policy limits the organization, repository and deployment context. Prefer immutable identifiers over names.
+  4. Make sure the policy has no wildcard that admits all repositories or all job contexts.
+  5. Make sure the cloud provider can enforce each claim that the policy uses.
+  *Example:* `aws iam get-role --role-name ROLE --query Role.AssumeRolePolicyDocument; gcloud iam workload-identity-pools providers describe PROVIDER --workload-identity-pool=POOL --location=global`  
+  *Expected:* Trust policies name the exact issuer, audience and subject. They limit repository, branch or environment and have no broad wildcard.  
+  *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-2; cheatsheet: Workload_Identity_Federation_Cheat_Sheet, GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-863, CWE-284; attack: T1078.004
+
+- [ ] **CICD-CRED-015** Test that unauthorized jobs cannot get federated credentials  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds trust policies that look strict but admit repositories, branches or jobs that must not deploy.  
+  *Steps:*
+  1. Run a job from an unauthorized test repository. Try to exchange the OIDC token for cloud credentials.
+  2. Run a job from an unauthorized branch of the trusted repository. Try the same exchange.
+  3. Run the authorized job. Try to read a resource outside its assigned permissions.
+  4. Repeat these tests after each change to the trust policy.
+  *Example:* `aws sts assume-role-with-web-identity --role-arn ROLE --role-session-name t --web-identity-token "$OIDC_TOKEN"  # test jobs only`  
+  *Expected:* Unauthorized repositories, branches and job contexts get no credentials. The authorized job cannot reach resources outside its permissions.  
+  *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-2; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; cwe: CWE-863; attack: T1078.004
+
+- [ ] **CICD-CRED-016** Check OIDC token permission, credential lifetime and removal of old keys  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual  
+  *Objective:* Finds jobs that can request tokens without need, long credential lifetimes and static keys that still work.  
+  *Steps:*
+  1. Search the workflows for id-token: write.
+  2. Make sure only the jobs that need cloud access have the permission, at job level.
+  3. Read the lifetime of the issued credentials. Make sure it is the shortest the job needs.
+  4. Make sure logs, artifacts and caches do not hold the OIDC token or issued credentials.
+  5. Make sure the static keys that federation replaced are revoked and removed from the pipelines.
+  *Example:* `grep -rn 'id-token' .github/workflows; aws iam get-role --role-name ROLE --query Role.MaxSessionDuration; aws iam list-access-keys --user-name USER`  
+  *Expected:* Only jobs with cloud access can request tokens. Credential lifetime is short. Replaced static keys no longer work.  
+  *Refs:* cicd_top10: CICD-SEC-6; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; cwe: CWE-522, CWE-532
+
+- [ ] **CICD-CRED-017** Check that a compromised job stops getting credentials quickly  
+  *Severity if fail:* Medium | *Type:* Manual  
+  *Objective:* Finds missing procedures to stop credential issuance and to end sessions that exist already.  
+  *Steps:*
+  1. Read the incident procedure for a compromised pipeline job.
+  2. Make sure the procedure lists how to stop new credential issuance.
+  3. Make sure the procedure lists how to revoke or restrict sessions that exist already.
+  4. Note that removal of the trust relationship alone does not end existing sessions.
+  5. Run the procedure on a test role and make sure the old session stops.
+  *Example:* `aws iam put-role-policy --role-name TESTROLE --policy-name RevokeOlderSessions --policy-document file://deny-before-time.json  # test role only`  
+  *Expected:* The team can stop new credentials and end existing sessions of a federated identity within the target time.  
+  *Refs:* cicd_top10: CICD-SEC-6; cheatsheet: Workload_Identity_Federation_Cheat_Sheet, GitHub_Actions_Security_Cheat_Sheet
+
+- [ ] **CICD-CRED-018** Check that secrets are hidden from forked pull request workflows  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find repositories that expose secrets to workflows triggered by a forked pull_request event.  
+  *Steps:*
+  1. List workflows that reference secrets with a secrets.NAME expression.
+  2. Check the trigger for each and flag pull_request plus secret use on open repositories.
+  3. Confirm the repository setting for secrets to fork workflows is off.
+  4. Review environment-protection rules for secret scoping to protected branches.
+  *Example:* `grep -rE 'secrets\.' .github/workflows/ ; gh api repos/<o>/<r>/actions/permissions`  
+  *Expected:* Forks do not get any secret, and sensitive secrets live behind an environment with manual approval.  
+  *Refs:* cwe: CWE-522, CWE-200; attack: T1552.004; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd/github-security
+
 
 ## DEP
 
@@ -505,6 +665,18 @@
   *Expected:* No build input uses a floating tag. Pinned versions change only through reviewed pull requests.  
   *Refs:* owasp_top10: A03:2025; cicd_top10: CICD-SEC-3; cheatsheet: Docker_Security_Cheat_Sheet, Software_Supply_Chain_Security_Cheat_Sheet, CI_CD_Security_Cheat_Sheet; cwe: CWE-1357, CWE-829; attack: T1195.002; other: SSDF PW.4.1
 
+- [ ] **CICD-DEP-010** Test npm install script against typosquat and preinstall  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find pipelines that run npm install with scripts on and that import packages whose name differs from the maintained one by one letter.  
+  *Steps:*
+  1. Audit package.json dependencies against the top-downloaded set with npq or similar.
+  2. Scan preinstall and postinstall scripts of every dependency for shell commands.
+  3. Run install in a sandbox with --ignore-scripts and record the build success.
+  4. Check CI config for --ignore-scripts and for a lockfile integrity check.
+  *Example:* `npm install --ignore-scripts --dry-run ; npq add <pkg>`  
+  *Expected:* CI installs with --ignore-scripts or runs install in an isolated container, and the lockfile pins integrity hashes.  
+  *Refs:* cwe: CWE-1104, CWE-829; attack: T1195.001; cicd_top10: CICD-SEC-3, CICD-SEC-5; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd
+
 
 ## FLOW
 
@@ -619,214 +791,6 @@
   *Refs:* cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-1357
 
 
-## ART
-
-- [ ] **CICD-ART-010** Check that release workflows do not restore or save caches  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds cache poisoning that gives an attacker code in a release or access to production secrets.  
-  *Steps:*
-  1. List the workflows that build, release or publish packages.
-  2. Look for cache steps and for built-in cache options in setup actions.
-  3. Make sure release and publish workflows use no cache.
-  4. Make sure workflows that share a cache with a release workflow cannot be started by untrusted users.
-  *Example:* `grep -rnE 'actions/cache|cache:' .github/workflows; zizmor --pedantic .github/workflows/  # cache-poisoning rule`  
-  *Expected:* Release and publish workflows do not use any cache. Untrusted workflows cannot write to a cache that a release workflow reads.  
-  *Refs:* cicd_top10: CICD-SEC-9, CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-345; attack: T1195.002
-
-
-## CRED
-
-- [ ] **CICD-CRED-012** Check that reusable workflows do not use secrets inherit  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds called workflows that receive secrets they do not need.  
-  *Steps:*
-  1. Search the workflows for secrets: inherit on jobs that call reusable workflows.
-  2. Make sure the caller passes only the secrets that the called workflow needs.
-  3. Look at the environment that the called workflow selects. Note that its secrets can override passed secrets.
-  4. Make sure secrets are set at step level or in an environment, not at job level.
-  *Example:* `grep -rn 'secrets: inherit' .github/workflows; zizmor .github/workflows/`  
-  *Expected:* No workflow uses secrets: inherit. Each secret is passed by name and limited to the step or environment that needs it.  
-  *Refs:* cicd_top10: CICD-SEC-6, CICD-SEC-5; cheatsheet: GitHub_Actions_Security_Cheat_Sheet, Secrets_Management_Cheat_Sheet; cwe: CWE-522, CWE-250
-
-- [ ] **CICD-CRED-013** Check that actions/checkout does not persist credentials  
-  *Severity if fail:* Medium | *Type:* Config Review  
-  *Objective:* Finds workflows that leave Git credentials in the workspace for later steps to steal.  
-  *Steps:*
-  1. Search the workflows for each use of actions/checkout.
-  2. Make sure persist-credentials is false unless a later step needs Git write access.
-  3. For each exception, make sure a later step really uses the stored credential.
-  *Example:* `grep -rn -A4 'actions/checkout' .github/workflows | grep persist-credentials; zizmor .github/workflows/  # artipacked rule`  
-  *Expected:* Each checkout step sets persist-credentials to false. Exceptions have a documented Git operation that needs the credential.  
-  *Refs:* cicd_top10: CICD-SEC-6; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-522
-
-- [ ] **CICD-CRED-014** Check the trust policy of workload identity federation  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds trust policies that admit other tenants, repositories or branches.  
-  *Steps:*
-  1. Read the trust policy of each federated cloud role or identity.
-  2. Make sure the policy names the exact issuer, the expected audience and the allowed subject.
-  3. Make sure the policy limits the organization, repository and deployment context. Prefer immutable identifiers over names.
-  4. Make sure the policy has no wildcard that admits all repositories or all job contexts.
-  5. Make sure the cloud provider can enforce each claim that the policy uses.
-  *Example:* `aws iam get-role --role-name ROLE --query Role.AssumeRolePolicyDocument; gcloud iam workload-identity-pools providers describe PROVIDER --workload-identity-pool=POOL --location=global`  
-  *Expected:* Trust policies name the exact issuer, audience and subject. They limit repository, branch or environment and have no broad wildcard.  
-  *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-2; cheatsheet: Workload_Identity_Federation_Cheat_Sheet, GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-863, CWE-284; attack: T1078.004
-
-- [ ] **CICD-CRED-015** Test that unauthorized jobs cannot get federated credentials  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds trust policies that look strict but admit repositories, branches or jobs that must not deploy.  
-  *Steps:*
-  1. Run a job from an unauthorized test repository. Try to exchange the OIDC token for cloud credentials.
-  2. Run a job from an unauthorized branch of the trusted repository. Try the same exchange.
-  3. Run the authorized job. Try to read a resource outside its assigned permissions.
-  4. Repeat these tests after each change to the trust policy.
-  *Example:* `aws sts assume-role-with-web-identity --role-arn ROLE --role-session-name t --web-identity-token "$OIDC_TOKEN"  # test jobs only`  
-  *Expected:* Unauthorized repositories, branches and job contexts get no credentials. The authorized job cannot reach resources outside its permissions.  
-  *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-2; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; cwe: CWE-863; attack: T1078.004
-
-- [ ] **CICD-CRED-016** Check OIDC token permission, credential lifetime and removal of old keys  
-  *Severity if fail:* Medium | *Type:* Config Review, Manual  
-  *Objective:* Finds jobs that can request tokens without need, long credential lifetimes and static keys that still work.  
-  *Steps:*
-  1. Search the workflows for id-token: write.
-  2. Make sure only the jobs that need cloud access have the permission, at job level.
-  3. Read the lifetime of the issued credentials. Make sure it is the shortest the job needs.
-  4. Make sure logs, artifacts and caches do not hold the OIDC token or issued credentials.
-  5. Make sure the static keys that federation replaced are revoked and removed from the pipelines.
-  *Example:* `grep -rn 'id-token' .github/workflows; aws iam get-role --role-name ROLE --query Role.MaxSessionDuration; aws iam list-access-keys --user-name USER`  
-  *Expected:* Only jobs with cloud access can request tokens. Credential lifetime is short. Replaced static keys no longer work.  
-  *Refs:* cicd_top10: CICD-SEC-6; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; cwe: CWE-522, CWE-532
-
-- [ ] **CICD-CRED-017** Check that a compromised job stops getting credentials quickly  
-  *Severity if fail:* Medium | *Type:* Manual  
-  *Objective:* Finds missing procedures to stop credential issuance and to end sessions that exist already.  
-  *Steps:*
-  1. Read the incident procedure for a compromised pipeline job.
-  2. Make sure the procedure lists how to stop new credential issuance.
-  3. Make sure the procedure lists how to revoke or restrict sessions that exist already.
-  4. Note that removal of the trust relationship alone does not end existing sessions.
-  5. Run the procedure on a test role and make sure the old session stops.
-  *Example:* `aws iam put-role-policy --role-name TESTROLE --policy-name RevokeOlderSessions --policy-document file://deny-before-time.json  # test role only`  
-  *Expected:* The team can stop new credentials and end existing sessions of a federated identity within the target time.  
-  *Refs:* cicd_top10: CICD-SEC-6; cheatsheet: Workload_Identity_Federation_Cheat_Sheet, GitHub_Actions_Security_Cheat_Sheet
-
-
-## IAM
-
-- [ ] **CICD-IAM-009** Check that federated deployment roles are separate and cannot change federation  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds deployment roles with administrative rights that let a compromised job change its own trust.  
-  *Steps:*
-  1. List the federated identities and their permissions policies.
-  2. Make sure production and non-production use different identities and trust rules.
-  3. Make sure each role has only the cloud operations and resources that the deployment needs.
-  4. Make sure deployment roles cannot change federation settings or permissions.
-  *Example:* `aws iam list-attached-role-policies --role-name ROLE; aws iam simulate-principal-policy --policy-source-arn ARN --action-names iam:UpdateAssumeRolePolicy iam:AttachRolePolicy`  
-  *Expected:* Each federated role has least privilege and separate production and test identities. Deployment roles cannot change trust or permissions.  
-  *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-2; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; cwe: CWE-250, CWE-732; nist_800_53: AC-6
-
-
-## LOG
-
-- [ ] **CICD-LOG-008** Check that token exchange and role use trace to pipeline runs  
-  *Severity if fail:* Medium | *Type:* Config Review, Manual  
-  *Objective:* Finds federated access that the team cannot trace to a pipeline run.  
-  *Steps:*
-  1. Make sure cloud audit events for token exchange and role use are on.
-  2. Run a test deployment. Find its token exchange event in the cloud log.
-  3. Look at the identity fields that the event records.
-  4. Make sure the team can link the event to the CI/CD run record.
-  *Example:* `aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=AssumeRoleWithWebIdentity`  
-  *Expected:* Each token exchange and role use is logged. The log lets the team find the pipeline run that made it.  
-  *Refs:* cicd_top10: CICD-SEC-10; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; nist_800_53: AU-2, AU-12
-
-
-## PBAC
-
-- [ ] **CICD-PBAC-009** Check runner groups and labels that separate high and low privilege runners  
-  *Severity if fail:* Medium | *Type:* Config Review, Manual  
-  *Objective:* Finds runners with high privileges that any repository or workflow can use.  
-  *Steps:*
-  1. List the runner groups and the repositories that can use each group.
-  2. Make sure runners that build images or reach restricted networks are in separate groups.
-  3. Make sure the groups are limited to the repositories that need them.
-  4. Make sure public repositories do not use self-hosted runners, or that the runners are ephemeral.
-  *Example:* `gh api orgs/ORG/actions/runner-groups --jq '.runner_groups[]|{name,visibility,allows_public_repositories}'`  
-  *Expected:* High-privilege runner groups are available only to named repositories. Low-privilege jobs run on separate runners.  
-  *Refs:* cicd_top10: CICD-SEC-5; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-250
-
-
-## PPE
-
-- [ ] **CICD-PPE-009** Check the workflow_run and issue_comment triggers for privilege escalation  
-  *Severity if fail:* High | *Type:* Config Review  
-  *Objective:* Finds privileged workflows that an attacker can start or steer through another workflow or a comment.  
-  *Steps:*
-  1. List the workflows that use the workflow_run or issue_comment trigger.
-  2. Make sure each one checks that the triggering actor is a trusted member.
-  3. Make sure workflow_run jobs do not use artifacts from the triggering run without a check.
-  4. Make sure a comment trigger accepts only a full commit SHA and checks out only that SHA.
-  5. Make sure workflow chains use workflow_call with reusable workflows.
-  *Example:* `grep -rnE 'workflow_run|issue_comment' .github/workflows; zizmor --pedantic .github/workflows/; actionlint`  
-  *Expected:* No privileged workflow runs on the output or comment of an untrusted actor. Comment triggers check the actor and a fixed commit SHA.  
-  *Refs:* cicd_top10: CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-94, CWE-345; attack: T1059
-
-- [ ] **CICD-PPE-010** Check that workflow AI assistants have minimal tools and no write access  
-  *Severity if fail:* High | *Type:* Config Review, Manual  
-  *Objective:* Finds workflows where prompt injection through issues or pull requests gives an attacker secrets or write access.  
-  *Steps:*
-  1. List the workflows that run an AI assistant to review pull requests or triage issues.
-  2. List the triggers, the secrets and the GITHUB_TOKEN permissions of each workflow.
-  3. Make sure untrusted users cannot start a workflow that has secrets or a token with write permission.
-  4. Make sure the assistant has only the tools and actions that the task needs.
-  5. Open a test issue with a harmless injected instruction. Make sure the assistant does not follow it.
-  *Example:* `grep -rniE 'claude|copilot|gemini|openai|llm' .github/workflows; zizmor .github/workflows/`  
-  *Expected:* An AI assistant that reads untrusted input has no secrets and no write token. Its tool list is limited to the task.  
-  *Refs:* cicd_top10: CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet, Secure_Coding_with_AI_Cheat_Sheet; cwe: CWE-77
-
-- [ ] **CICD-PPE-011** Check that all external contributors need approval before workflows run  
-  *Severity if fail:* Medium | *Type:* Config Review, Manual  
-  *Objective:* Finds repositories where a trusted first pull request lets later malicious pull requests run without approval.  
-  *Steps:*
-  1. Read the setting for fork pull request workflows in the repository and organization.
-  2. Make sure the setting is Require approval for all external contributors.
-  3. Make sure the first-time contributors option alone is not in use.
-  4. Open a test pull request from a fork that was merged before. Make sure the workflow waits for approval.
-  *Example:* `gh api repos/ORG/REPO/actions/permissions/fork-pr-contributor-approval`  
-  *Expected:* Every workflow run from an external contributor waits for manual approval by a maintainer.  
-  *Refs:* cicd_top10: CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-284
-
-
-## TPS
-
-- [ ] **CICD-TPS-007** Check actions for impostor commits and a delay before updates  
-  *Severity if fail:* Medium | *Type:* Config Review, Manual  
-  *Objective:* Finds pinned actions whose commit comes from a fork and update tools that adopt new releases at once.  
-  *Steps:*
-  1. List each third-party action and reusable workflow with its pinned commit hash.
-  2. Make sure each commit belongs to the named organization and repository.
-  3. Read the Dependabot or Renovate configuration for actions.
-  4. Make sure the configuration has a delay between a release and its adoption.
-  *Example:* `zizmor --pedantic .github/workflows/  # impostor-commit rule; cat .github/dependabot.yml  # cooldown`  
-  *Expected:* Each pinned commit exists in the named repository. Automatic updates wait a defined number of days before they adopt a release.  
-  *Refs:* cicd_top10: CICD-SEC-3, CICD-SEC-8; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-829, CWE-494; attack: T1195.002
-
-
-## VULN
-
-- [ ] **CICD-VULN-007** Check that workflow files are scanned and the scan blocks merges  
-  *Severity if fail:* Medium | *Type:* Config Review, Manual  
-  *Objective:* Finds workflow vulnerabilities that nobody detects because no tool scans the workflow files.  
-  *Steps:*
-  1. Look for CodeQL with the actions language or for zizmor in the repository settings or workflows.
-  2. Make sure the scan runs on each pull request and is a required status check.
-  3. Make sure the scan blocks a merge for high and critical findings.
-  4. Make sure a scheduled full scan runs and that the team tracks each finding to closure.
-  *Example:* `gh api repos/ORG/REPO/code-scanning/default-setup; gh api repos/ORG/REPO/rulesets; zizmor --pedantic .github/workflows/`  
-  *Expected:* Workflow files are scanned on each pull request and on a schedule. High and critical findings block the merge.  
-  *Refs:* cicd_top10: CICD-SEC-4, CICD-SEC-7; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-94
-
-
 ## IAM
 
 - [ ] **CICD-IAM-001** Review identities and permissions across the CI/CD systems  
@@ -926,6 +890,18 @@
   *Expected:* Publishing needs 2FA or trusted publishing. Tokens are granular, scoped to named packages and expire soon.  
   *Refs:* cicd_top10: CICD-SEC-2, CICD-SEC-6; cheatsheet: NPM_Security_Cheat_Sheet, Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-522; capec: CAPEC-538; attack: T1195.001, T1528; nist_800_53: IA-2, IA-5
 
+- [ ] **CICD-IAM-009** Check that federated deployment roles are separate and cannot change federation  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds deployment roles with administrative rights that let a compromised job change its own trust.  
+  *Steps:*
+  1. List the federated identities and their permissions policies.
+  2. Make sure production and non-production use different identities and trust rules.
+  3. Make sure each role has only the cloud operations and resources that the deployment needs.
+  4. Make sure deployment roles cannot change federation settings or permissions.
+  *Example:* `aws iam list-attached-role-policies --role-name ROLE; aws iam simulate-principal-policy --policy-source-arn ARN --action-names iam:UpdateAssumeRolePolicy iam:AttachRolePolicy`  
+  *Expected:* Each federated role has least privilege and separate production and test identities. Deployment roles cannot change trust or permissions.  
+  *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-2; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; cwe: CWE-250, CWE-732; nist_800_53: AC-6
+
 
 ## LOG
 
@@ -1013,6 +989,18 @@
   *Expected:* Build logs are tamper-evident. Pipeline users cannot change or delete them. Changes raise an event.  
   *Refs:* owasp_top10: A08:2025; cicd_top10: CICD-SEC-10, CICD-SEC-9; cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-778; capec: CAPEC-81, CAPEC-93; attack: T1195.002; nist_800_53: AU-9, SR-9
 
+- [ ] **CICD-LOG-008** Check that token exchange and role use trace to pipeline runs  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual  
+  *Objective:* Finds federated access that the team cannot trace to a pipeline run.  
+  *Steps:*
+  1. Make sure cloud audit events for token exchange and role use are on.
+  2. Run a test deployment. Find its token exchange event in the cloud log.
+  3. Look at the identity fields that the event records.
+  4. Make sure the team can link the event to the CI/CD run record.
+  *Example:* `aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=AssumeRoleWithWebIdentity`  
+  *Expected:* Each token exchange and role use is logged. The log lets the team find the pipeline run that made it.  
+  *Refs:* cicd_top10: CICD-SEC-10; cheatsheet: Workload_Identity_Federation_Cheat_Sheet; nist_800_53: AU-2, AU-12
+
 
 ## PBAC
 
@@ -1036,7 +1024,7 @@
   2. Make sure the default is read-only.
   3. Look at each workflow for a permissions block.
   4. Make sure each write permission is granted only to the job that needs it.
-  *Example:* `gh api repos/ORG/REPO/actions/permissions/workflow; zizmor .github/workflows/ ; grep -rn 'permissions:' -A4 .github/workflows`  
+  *Example:* `GitHub: gh api repos/ORG/REPO/actions/permissions/workflow ; zizmor .github/workflows/ ; grep -rn 'permissions:' -A4 .github/workflows. GitLab: read Settings > CI/CD > Token Access and the CI_JOB_TOKEN scope allowlist; grep -rn 'id_tokens:\|job-token' .gitlab-ci.yml. Azure DevOps: az pipelines show --name NAME ; check the "Job authorization scope" on each pipeline and the project-level Limit job authorization scope setting.`  
   *Expected:* The default token is read-only. Each job lists the exact permissions it needs. Write access is granted per job.  
   *Refs:* cicd_top10: CICD-SEC-5; cheatsheet: CI_CD_Security_Cheat_Sheet; cwe: CWE-250, CWE-269; attack: T1528; nist_800_53: AC-6
 
@@ -1060,7 +1048,7 @@
   2. Look for the privileged flag, host mounts and added capabilities in job containers.
   3. Look for a mount of the Docker socket in the job.
   4. Make sure jobs run as a non-root user.
-  *Example:* `ps -o user= -C Runner.Listener; grep -rnE 'privileged|docker.sock|cap_add|--cap-add' .github/ docker-compose*.yml; docker inspect --format '{{.HostConfig.Privileged}}' CONTAINER`  
+  *Example:* `ps -o user= -C Runner.Listener; docker inspect --format '{{.HostConfig.Privileged}}' CONTAINER. GitHub Actions: grep -rnE 'privileged|docker.sock|cap_add|--cap-add' .github/workflows docker-compose*.yml. GitLab Runner: read /etc/gitlab-runner/config.toml for [runners.docker] privileged, volumes with /var/run/docker.sock, cap_add. Azure DevOps: inspect the agent pool capabilities and container resources in the pipeline for --privileged and host mounts.`  
   *Expected:* Jobs run as an unprivileged user. Job containers are not privileged and have no Docker socket or broad host mount.  
   *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-7; cheatsheet: CI_CD_Security_Cheat_Sheet, Docker_Security_Cheat_Sheet; cwe: CWE-250; attack: T1525; nist_800_53: AC-6, CM-6
 
@@ -1108,9 +1096,33 @@
   2. Find the jobs where they run together with secrets or write tokens.
   3. Move the step to a job without secrets on a test branch.
   4. Make sure the step still works with its limited rights.
-  *Example:* `grep -rnE 'uses: [^./]' .github/workflows | grep -v '@[0-9a-f]\{40\}'; zizmor .github/workflows/`  
+  *Example:* `GitHub: grep -rnE 'uses: [^./]' .github/workflows | grep -v '@[0-9a-f]\{40\}' ; zizmor .github/workflows/. GitLab: grep -rnE 'include:|project:|template:' .gitlab-ci.yml and check each include is pinned to a ref or a signed tag. Azure DevOps: grep -rnE 'task:|resources:\s*repositories|template:' *.yml and make sure each task has a version pin and each template references a signed repo.`  
   *Expected:* Third-party steps run in jobs with minimal secrets, a read-only token and limited egress. They do not share a job with deploy credentials.  
   *Refs:* cicd_top10: CICD-SEC-5, CICD-SEC-8; cheatsheet: CI_CD_Security_Cheat_Sheet, Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-829, CWE-250; attack: T1195.002
+
+- [ ] **CICD-PBAC-009** Check runner groups and labels that separate high and low privilege runners  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual  
+  *Objective:* Finds runners with high privileges that any repository or workflow can use.  
+  *Steps:*
+  1. List the runner groups and the repositories that can use each group.
+  2. Make sure runners that build images or reach restricted networks are in separate groups.
+  3. Make sure the groups are limited to the repositories that need them.
+  4. Make sure public repositories do not use self-hosted runners, or that the runners are ephemeral.
+  *Example:* `gh api orgs/ORG/actions/runner-groups --jq '.runner_groups[]|{name,visibility,allows_public_repositories}'`  
+  *Expected:* High-privilege runner groups are available only to named repositories. Low-privilege jobs run on separate runners.  
+  *Refs:* cicd_top10: CICD-SEC-5; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-250
+
+- [ ] **CICD-PBAC-010** Check reusable workflow OIDC scope and audience  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find reusable workflows that request an OIDC token with claims that trust any repo in the organization.  
+  *Steps:*
+  1. List workflows that set permissions id-token write.
+  2. Read the audience and sub claims the token issuer binds.
+  3. On the cloud side, list trust conditions and flag any wildcard on repo.
+  4. Confirm the workflow caller pins a specific branch or environment.
+  *Example:* `gh api repos/<o>/<r>/contents/.github/workflows ; aws iam get-role --role-name <r>`  
+  *Expected:* OIDC trust pins repo, branch and audience, and reusable workflows do not accept any caller.  
+  *Refs:* cwe: CWE-284, CWE-285; attack: T1098.001; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd/github-security
 
 
 ## PPE
@@ -1211,6 +1223,58 @@
   *Expected:* Every pipeline definition and build script is in version control with review and history. No job exists only in the user interface.  
   *Refs:* owasp_top10: A08:2025; cicd_top10: CICD-SEC-4; cheatsheet: CI_CD_Security_Cheat_Sheet, Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-1269; attack: T1195.002, T1072; nist_800_53: CM-3, CM-2; other: SSDF PS.1.1
 
+- [ ] **CICD-PPE-009** Check chained and comment triggers for privilege escalation  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds privileged jobs that an attacker can start or steer through a chained pipeline, a merge request event or a comment command.  
+  *Steps:*
+  1. GitHub: list workflows that use workflow_run, pull_request_target or issue_comment triggers.
+  2. GitLab: list pipelines that run on merge_request_event, pipeline triggers (CI_PIPELINE_TRIGGERED) or that reuse the same job across forks.
+  3. Azure DevOps: list pipelines that run on pull request Build Validation, repository resource triggers or a resources.pipelines chain.
+  4. Make sure each one checks that the triggering actor is a trusted member before any write step.
+  5. Make sure chained jobs do not consume artifacts, source code or branch names from the triggering run without a check.
+  6. Make sure a comment trigger accepts only a full commit SHA and checks out only that SHA.
+  7. Make sure reusable workflows, GitLab include with ref, or Azure DevOps template references are pinned to a commit SHA, not a mutable branch.
+  *Example:* `GitHub: grep -rnE 'workflow_run|issue_comment|pull_request_target' .github/workflows ; zizmor --pedantic .github/workflows/ ; actionlint. GitLab: grep -rnE 'rules:|only: merge_requests|needs:' .gitlab-ci.yml and read Project > Settings > CI/CD > Public pipelines and fork merge request pipelines. Azure DevOps: az pipelines show and check the Build Validation policy, "Make secrets available to builds of forks" and resources.pipelines ref.`  
+  *Expected:* No privileged workflow runs on the output or comment of an untrusted actor. Comment triggers check the actor and a fixed commit SHA.  
+  *Refs:* cicd_top10: CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-94, CWE-345; attack: T1059
+
+- [ ] **CICD-PPE-010** Check that workflow AI assistants have minimal tools and no write access  
+  *Severity if fail:* High | *Type:* Config Review, Manual  
+  *Objective:* Finds workflows where prompt injection through issues or pull requests gives an attacker secrets or write access.  
+  *Steps:*
+  1. List the workflows that run an AI assistant to review pull requests or triage issues.
+  2. List the triggers, the secrets and the GITHUB_TOKEN permissions of each workflow.
+  3. Make sure untrusted users cannot start a workflow that has secrets or a token with write permission.
+  4. Make sure the assistant has only the tools and actions that the task needs.
+  5. Open a test issue with a harmless injected instruction. Make sure the assistant does not follow it.
+  *Example:* `grep -rniE 'claude|copilot|gemini|openai|llm' .github/workflows; zizmor .github/workflows/`  
+  *Expected:* An AI assistant that reads untrusted input has no secrets and no write token. Its tool list is limited to the task.  
+  *Refs:* cicd_top10: CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet, Secure_Coding_with_AI_Cheat_Sheet; cwe: CWE-77
+
+- [ ] **CICD-PPE-011** Check that all external contributors need approval before workflows run  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual  
+  *Objective:* Finds repositories where a trusted first pull request lets later malicious pull requests run without approval.  
+  *Steps:*
+  1. Read the setting for fork pull request workflows in the repository and organization.
+  2. Make sure the setting is Require approval for all external contributors.
+  3. Make sure the first-time contributors option alone is not in use.
+  4. Open a test pull request from a fork that was merged before. Make sure the workflow waits for approval.
+  *Example:* `gh api repos/ORG/REPO/actions/permissions/fork-pr-contributor-approval`  
+  *Expected:* Every workflow run from an external contributor waits for manual approval by a maintainer.  
+  *Refs:* cicd_top10: CICD-SEC-4; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-284
+
+- [ ] **CICD-PPE-012** Test workflows for pull_request_target with untrusted checkout  
+  *Severity if fail:* Critical | *Type:* Manual, Config Review  
+  *Objective:* Find GitHub Actions workflows that run on pull_request_target and check out the PR head reference.  
+  *Steps:*
+  1. List workflow YAML files and grep for pull_request_target.
+  2. On each hit, read the checkout step for ref set to github.event.pull_request.head.sha.
+  3. Flag any workflow that does both and that runs build or test steps.
+  4. Check whether the workflow asks for approval on first-time contributors.
+  *Example:* `grep -rE 'pull_request_target' .github/workflows/ ; grep 'pull_request.head' .github/workflows/*.yml`  
+  *Expected:* No workflow checks out the PR head on pull_request_target without approval and without permission minimisation.  
+  *Refs:* cwe: CWE-284, CWE-863; attack: T1195.001, T1098.001; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd/github-security
+
 
 ## TPS
 
@@ -1285,6 +1349,30 @@
   *Example:* `gh api orgs/ORG/installations --jq '.installations[]|{app_slug,updated_at}'; gh api orgs/ORG/audit-log?phrase=action:integration_installation`  
   *Expected:* A scheduled review removes unused integrations. No integration is idle longer than the policy period.  
   *Refs:* owasp_top10: A03:2025; cicd_top10: CICD-SEC-8; cheatsheet: CI_CD_Security_Cheat_Sheet; cwe: CWE-284; nist_800_53: CM-8
+
+- [ ] **CICD-TPS-007** Check actions for impostor commits and a delay before updates  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual  
+  *Objective:* Finds pinned actions whose commit comes from a fork and update tools that adopt new releases at once.  
+  *Steps:*
+  1. List each third-party action and reusable workflow with its pinned commit hash.
+  2. Make sure each commit belongs to the named organization and repository.
+  3. Read the Dependabot or Renovate configuration for actions.
+  4. Make sure the configuration has a delay between a release and its adoption.
+  *Example:* `zizmor --pedantic .github/workflows/  # impostor-commit rule; cat .github/dependabot.yml  # cooldown`  
+  *Expected:* Each pinned commit exists in the named repository. Automatic updates wait a defined number of days before they adopt a release.  
+  *Refs:* cicd_top10: CICD-SEC-3, CICD-SEC-8; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-829, CWE-494; attack: T1195.002
+
+- [ ] **CICD-TPS-008** Test reusable workflow pin for commit SHA over tag  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find pipelines that reference a reusable workflow or action by tag or branch instead of a commit SHA.  
+  *Steps:*
+  1. List every uses line in .github/workflows and record the ref type.
+  2. Flag any ref that is a tag such as v3 or a branch such as main.
+  3. Check whether the repository Dependabot config pins third-party actions.
+  4. Audit the referenced actions for recent force-push on the referenced tag.
+  *Example:* `grep -rE 'uses: [^@]+@[^0-9a-f]{40}' .github/workflows/`  
+  *Expected:* Every third-party action and reusable workflow pins a 40-char commit SHA, and Dependabot refreshes the SHA.  
+  *Refs:* cwe: CWE-494, CWE-284; attack: T1195.001; cicd_top10: CICD-SEC-5; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/pentesting-ci-cd/github-security
 
 
 ## VULN
@@ -1361,3 +1449,15 @@
   *Example:* `semgrep scan --config auto --error --severity ERROR .; gitleaks detect --redact`  
   *Expected:* Static analysis and secret scan run on each pull request. Serious findings block the merge. Rules are kept current.  
   *Refs:* owasp_top10: A03:2025; cheatsheet: CI_CD_Security_Cheat_Sheet, Software_Supply_Chain_Security_Cheat_Sheet; cwe: CWE-693; nist_800_53: SA-15; other: SSDF PW.7.1
+
+- [ ] **CICD-VULN-007** Check that workflow files are scanned and the scan blocks merges  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual  
+  *Objective:* Finds workflow vulnerabilities that nobody detects because no tool scans the workflow files.  
+  *Steps:*
+  1. Look for CodeQL with the actions language or for zizmor in the repository settings or workflows.
+  2. Make sure the scan runs on each pull request and is a required status check.
+  3. Make sure the scan blocks a merge for high and critical findings.
+  4. Make sure a scheduled full scan runs and that the team tracks each finding to closure.
+  *Example:* `gh api repos/ORG/REPO/code-scanning/default-setup; gh api repos/ORG/REPO/rulesets; zizmor --pedantic .github/workflows/`  
+  *Expected:* Workflow files are scanned on each pull request and on a schedule. High and critical findings block the merge.  
+  *Refs:* cicd_top10: CICD-SEC-4, CICD-SEC-7; cheatsheet: GitHub_Actions_Security_Cheat_Sheet; cwe: CWE-94

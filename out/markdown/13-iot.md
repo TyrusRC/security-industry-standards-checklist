@@ -1,11 +1,11 @@
 # IOT security test cases
 
-46 tests. Tick the box when the test passes.
+63 tests. Tick the box when the test passes.
 
 
-## COMP
+## COMPONENT
 
-- [ ] **IOT-COMP-001** Make a component list from the firmware and find known vulnerabilities  
+- [ ] **IOT-COMPONENT-001** Make a component list from the firmware and find known vulnerabilities  
   *Severity if fail:* High | *Type:* Automated, Manual  
   *Objective:* Finds old kernels, libraries and daemons in the image.  
   *Steps:*
@@ -18,7 +18,7 @@
   *Refs:* other: GSMA CLP13_7.11; cwe: CWE-1395, CWE-1104; cheatsheet: Vulnerable_Dependency_Management_Cheat_Sheet, Dependency_Graph_SBOM_Cheat_Sheet; iot_top10: I5  
   *See:* WEB-DEP-002, WEB-DEP-003
 
-- [ ] **IOT-COMP-002** Check for unmaintained or unsupported components  
+- [ ] **IOT-COMPONENT-002** Check for unmaintained or unsupported components  
   *Severity if fail:* Medium | *Type:* Config Review  
   *Objective:* Finds parts that no longer get fixes.  
   *Steps:*
@@ -30,7 +30,7 @@
   *Expected:* No unsupported component is in use, or the vendor limits its exposure and plans its replacement.  
   *Refs:* cwe: CWE-1104, CWE-1329; cheatsheet: Automotive_Security_Cheat_Sheet, Vulnerable_Dependency_Management_Cheat_Sheet; iot_top10: I5
 
-- [ ] **IOT-COMP-003** Review the supply chain of hardware and software parts  
+- [ ] **IOT-COMPONENT-003** Review the supply chain of hardware and software parts  
   *Severity if fail:* Medium | *Type:* Config Review  
   *Objective:* Finds untrusted suppliers and changed parts.  
   *Steps:*
@@ -43,7 +43,7 @@
   *Refs:* other: GSMA CLP13_9.7; cheatsheet: Software_Supply_Chain_Security_Cheat_Sheet, Drone_Security_Cheat_Sheet; attack: T0862; iot_top10: I5, I10  
   *See:* WEB-DEP-005
 
-- [ ] **IOT-COMP-004** Check OS hardening and process privileges on the device  
+- [ ] **IOT-COMPONENT-004** Check OS hardening and process privileges on the device  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds root-only designs, missing sandbox and weak file rights.  
   *Steps:*
@@ -54,6 +54,31 @@
   *Example:* `ps; ls -l; find / -perm -4000; checksec --kernel; mount output for read-only flags.`  
   *Expected:* Services run as non-root users with the least rights. System partitions are read-only where possible.  
   *Refs:* other: GSMA CLP13_8.1; cwe: CWE-250, CWE-732; cheatsheet: Secure_Product_Design_Cheat_Sheet; iot_top10: I5, I9
+
+- [ ] **IOT-COMPONENT-005** Check the bootloader lock and the secure boot chain  
+  *Severity if fail:* Critical | *Type:* Manual  
+  *Objective:* Finds devices where an attacker can replace the firmware by unlocking the bootloader or skipping the signature check.  
+  *Steps:*
+  1. Connect to the bootloader console of a lab unit.
+  2. Check whether the bootloader accepts an unlock command.
+  3. Read the secure boot configuration and the root-of-trust key.
+  4. Try to boot an unsigned test image in a lab.
+  5. Make sure the chain of trust covers the bootloader, the kernel and the root file system.
+  *Example:* `U-Boot: check "secure boot" env vars and HAB fuse state. Android Things: fastboot oem unlock. ARM: read the OTP fuse bank for secure boot enable. Try: flash a modified kernel and watch the boot log.`  
+  *Expected:* The bootloader is locked on production units. Secure boot checks the signature of each stage from the bootloader to the kernel. An unsigned image does not boot.  
+  *Refs:* cwe: CWE-345, CWE-1191, CWE-494; cheatsheet: Drone_Security_Cheat_Sheet, Automotive_Security_Cheat_Sheet; attack: T0893; iot_top10: I5, I10
+
+- [ ] **IOT-COMPONENT-006** Test secure boot chain for version pin and downgrade  
+  *Severity if fail:* Critical | *Type:* Manual  
+  *Objective:* Find devices where secure boot anchors a chain but allows downgrading the bootloader or kernel to a known-vuln version.  
+  *Steps:*
+  1. Read the boot chain: ROM to bootloader to kernel to rootfs and confirm each step checks the next.
+  2. Try to flash an older signed bootloader and record whether the ROM accepts it.
+  3. Check the fuse-backed anti-rollback counter and read the current value.
+  4. Audit the design for a counter write on every validated update.
+  *Example:* `esptool.py read_fuse ; openocd flash write older.bin`  
+  *Expected:* Secure boot checks each stage and the anti-rollback counter refuses a step back to an older image.  
+  *Refs:* cwe: CWE-1256, CWE-1240; attack: T1200, T1554; iot_top10: I9; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
 
 
 ## DATA
@@ -124,9 +149,9 @@
   *See:* WEB-LOG-006
 
 
-## DEF
+## DEFENSE
 
-- [ ] **IOT-DEF-001** Review the out-of-box configuration of the device  
+- [ ] **IOT-DEFENSE-001** Review the out-of-box configuration of the device  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds insecure defaults such as open services, debug mode and weak encryption.  
   *Steps:*
@@ -139,7 +164,7 @@
   *Refs:* other: UK Code of Practice for Consumer IoT Security provision 12, as listed in iot_map.md; cwe: CWE-1188, CWE-1392; cheatsheet: Secure_Product_Design_Cheat_Sheet; iot_top10: I9  
   *See:* MOB-PRIV-011
 
-- [ ] **IOT-DEF-002** Check who can change security settings on the device  
+- [ ] **IOT-DEFENSE-002** Check who can change security settings on the device  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds devices that do not let operators harden them or that let users weaken them.  
   *Steps:*
@@ -151,7 +176,7 @@
   *Expected:* Operators can raise security settings. Only authorized roles can change them and each change is logged.  
   *Refs:* other: GSMA CLP12_8.4; cwe: CWE-269, CWE-732; cheatsheet: Secure_Product_Design_Cheat_Sheet; iot_top10: I9
 
-- [ ] **IOT-DEF-003** Check that debug interfaces and test features are off in production  
+- [ ] **IOT-DEFENSE-003** Check that debug interfaces and test features are off in production  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds enabled UART consoles, JTAG, test accounts and debug services.  
   *Steps:*
@@ -163,7 +188,7 @@
   *Expected:* Production units give no shell or debug access on UART or JTAG without authentication. Debug services are off.  
   *Refs:* other: GSMA CLP13_8.2; cwe: CWE-489, CWE-1191, CWE-1244; cheatsheet: Automotive_Security_Cheat_Sheet; iot_top10: I9, I10
 
-- [ ] **IOT-DEF-004** Test secure boot and image signing  
+- [ ] **IOT-DEFENSE-004** Test secure boot and image signing  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds devices that boot unsigned code.  
   *Steps:*
@@ -175,7 +200,7 @@
   *Expected:* Each boot stage checks the signature of the next. The device refuses to boot a changed image.  
   *Refs:* other: GSMA CLP13_6.15, GSMA CLP13_6.3, UK Code of Practice for Consumer IoT Security provision 7, as listed in iot_map.md; cwe: CWE-345, CWE-347; cheatsheet: Drone_Security_Cheat_Sheet, Automotive_Security_Cheat_Sheet; attack: T1693.001; iot_top10: I9, I10
 
-- [ ] **IOT-DEF-005** Check removable media and autorun behavior  
+- [ ] **IOT-DEFENSE-005** Check removable media and autorun behavior  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds devices that run or import code from USB or SD cards.  
   *Steps:*
@@ -188,9 +213,9 @@
   *Refs:* cheatsheet: Drone_Security_Cheat_Sheet; attack: T0895, T0847; iot_top10: I9, I10
 
 
-## ECO
+## ECOSYSTEM
 
-- [ ] **IOT-ECO-001** Test the device web interface for authentication and input flaws  
+- [ ] **IOT-ECOSYSTEM-001** Test the device web interface for authentication and input flaws  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds missing login, injection and XSS in the device web interface.  
   *Steps:*
@@ -202,7 +227,7 @@
   *Expected:* Every request needs authentication and authorization. Input is validated. The interface has no injection flaw.  
   *Refs:* other: UK Code of Practice for Consumer IoT Security provision 13, as listed in iot_map.md, GSMA CLP12_6.9; cwe: CWE-306, CWE-78, CWE-79; attack: T0819; iot_top10: I3
 
-- [ ] **IOT-ECO-002** Test the cloud and back-end API used by the device  
+- [ ] **IOT-ECOSYSTEM-002** Test the cloud and back-end API used by the device  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds API calls that expose other devices or users.  
   *Steps:*
@@ -214,7 +239,7 @@
   *Expected:* The API checks that the caller owns the device. Changed IDs give an error and no data.  
   *Refs:* other: GSMA CLP12_6.8, GSMA CLP12_6.12; cwe: CWE-862, CWE-863; iot_top10: I3
 
-- [ ] **IOT-ECO-003** Check the companion mobile app and the device for shared trust  
+- [ ] **IOT-ECOSYSTEM-003** Check the companion mobile app and the device for shared trust  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds mobile app flows that let a user take control of a device they do not own.  
   *Steps:*
@@ -226,7 +251,7 @@
   *Expected:* Only the owner can control the device. An ownership change removes the access of the old owner.  
   *Refs:* cwe: CWE-863; cheatsheet: Automotive_Security_Cheat_Sheet; iot_top10: I3
 
-- [ ] **IOT-ECO-004** Check input validation and output filtering on all device interfaces  
+- [ ] **IOT-ECOSYSTEM-004** Check input validation and output filtering on all device interfaces  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds interfaces that act on data without a check of type, length and range.  
   *Steps:*
@@ -238,7 +263,7 @@
   *Expected:* The device checks type, length, range and state before it acts. Errors show no internal data.  
   *Refs:* other: UK Code of Practice for Consumer IoT Security provision 13, as listed in iot_map.md, GSMA CLP12_6.10; cwe: CWE-120; cheatsheet: Automotive_Security_Cheat_Sheet; iot_top10: I3
 
-- [ ] **IOT-ECO-005** Test command messages for replay and spoofing  
+- [ ] **IOT-ECOSYSTEM-005** Test command messages for replay and spoofing  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds control messages that an attacker can copy and send again.  
   *Steps:*
@@ -251,9 +276,9 @@
   *Refs:* cwe: CWE-345, CWE-353; cheatsheet: Drone_Security_Cheat_Sheet, Automotive_Security_Cheat_Sheet; attack: T1692, T0830; iot_top10: I3, I7
 
 
-## MGMT
+## MANAGEMENT
 
-- [ ] **IOT-MGMT-001** Check the device inventory and the remote management channel  
+- [ ] **IOT-MANAGEMENT-001** Check the device inventory and the remote management channel  
   *Severity if fail:* Medium | *Type:* Config Review, Manual  
   *Objective:* Finds fleets that have no asset list and unauthenticated remote management.  
   *Steps:*
@@ -265,7 +290,7 @@
   *Expected:* The operator knows every device and its version. Remote management needs strong authentication and is logged.  
   *Refs:* other: GSMA CLP13_6.12, GSMA CLP12_5.7; cwe: CWE-306; attack: T0822, T0859; iot_top10: I8
 
-- [ ] **IOT-MGMT-002** Check device monitoring, anomaly alerts and incident response  
+- [ ] **IOT-MANAGEMENT-002** Check device monitoring, anomaly alerts and incident response  
   *Severity if fail:* Medium | *Type:* Manual, Config Review  
   *Objective:* Finds fleets where attacks produce no alert.  
   *Steps:*
@@ -278,7 +303,7 @@
   *Refs:* other: GSMA CLP12_5.8, GSMA CLP13_7.2, UK Code of Practice for Consumer IoT Security provision 2 and 10, as listed in iot_map.md; cwe: CWE-778; cheatsheet: Logging_Cheat_Sheet, Automotive_Security_Cheat_Sheet; iot_top10: I8  
   *See:* WEB-LOG-014
 
-- [ ] **IOT-MGMT-003** Test secure decommissioning and credential revocation  
+- [ ] **IOT-MANAGEMENT-003** Test secure decommissioning and credential revocation  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds retired devices that keep access to the cloud.  
   *Steps:*
@@ -290,7 +315,7 @@
   *Expected:* A removed device loses all cloud access at once. Local keys and data are wiped.  
   *Refs:* other: GSMA CLP13_8.10; cwe: CWE-522; cheatsheet: Key_Management_Cheat_Sheet, Drone_Security_Cheat_Sheet; iot_top10: I8, I6
 
-- [ ] **IOT-MGMT-004** Check behaviour of the device when the network or power fails  
+- [ ] **IOT-MANAGEMENT-004** Check behaviour of the device when the network or power fails  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds devices that fail open or lose their security state.  
   *Steps:*
@@ -366,10 +391,201 @@
   *Expected:* Radio links use encryption and authenticated pairing. The device does not join or pair without a user action.  
   *Refs:* cwe: CWE-319; cheatsheet: Drone_Security_Cheat_Sheet; attack: T0887, T0830; iot_top10: I2, I7
 
+- [ ] **IOT-NET-006** Test BLE pairing mode for unauthenticated access  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds Bluetooth Low Energy devices that accept connections without user confirmation or a passkey.  
+  *Steps:*
+  1. Put the device in pairing mode.
+  2. Capture the pairing exchange with a BLE sniffer.
+  3. Check the pairing method used (Just Works, Passkey, Numeric Comparison or OOB).
+  4. Try to pair from a second phone or host without a user action on the device.
+  5. Try to read and write GATT characteristics after pairing.
+  6. Check whether the device accepts a reconnect from a cloned address.
+  *Example:* `nRF Connect app on a test phone; Ubertooth or nRF Sniffer for the pairing capture; gatttool -b <addr> --char-read -a <handle> for GATT reads.`  
+  *Expected:* The device uses Passkey Entry, Numeric Comparison or OOB pairing. Just Works mode is not used for sensitive functions. The device rejects connections without a user action.  
+  *Refs:* cwe: CWE-287, CWE-306; cheatsheet: Drone_Security_Cheat_Sheet; attack: T0887; iot_top10: I2, I1
 
-## PHYS
+- [ ] **IOT-NET-007** Test CoAP and MQTT transport security and authentication  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds IoT protocol endpoints that accept connections without TLS or without credentials.  
+  *Steps:*
+  1. Identify the CoAP and MQTT endpoints that the device uses.
+  2. Connect to the MQTT broker without credentials from a lab host.
+  3. Subscribe to a wildcard topic and read the messages.
+  4. Send a CoAP GET to each resource without a DTLS session.
+  5. Check whether the broker or server requires TLS and authentication.
+  6. Check the topic or resource ACL for the test client.
+  *Example:* `MQTT: mosquitto_sub -h broker -t "#" -v without credentials. CoAP: coap-client -m get coap://device/.well-known/core. With TLS: mosquitto_sub --cafile ca.pem --cert client.pem --key client.key.`  
+  *Expected:* MQTT requires TLS and client authentication. Topic ACLs limit each client to its own topics. CoAP uses DTLS. Anonymous connections are rejected.  
+  *Refs:* cwe: CWE-319, CWE-306, CWE-285; attack: T0830, T0883; iot_top10: I2, I7
 
-- [ ] **IOT-PHYS-001** Review the casing, ports and tamper protection of the device  
+- [ ] **IOT-NET-008** Test BLE pairing for Just Works downgrade  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find BLE peripherals that let a passive attacker force Just Works pairing and sniff the link key.  
+  *Steps:*
+  1. List BLE services the device advertises and record the IO capabilities.
+  2. Try pairing with a controller that advertises NoInputNoOutput and read the response.
+  3. Sniff the pairing handshake with ubertooth or nRF52 and record the link key.
+  4. Check the device for Secure Connections only and a minimum security mode of 4.
+  *Example:* `bluetoothctl ; sudo btmon ; hcitool lescan`  
+  *Expected:* The device refuses Just Works pairing and needs Secure Connections with out-of-band or passkey entry.  
+  *Refs:* cwe: CWE-287, CWE-327; attack: T1200; iot_top10: I3; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/radio-hacking
+
+- [ ] **IOT-NET-009** Test Zigbee join for network key capture in the clear  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find Zigbee networks that use the Trust Center default link key or leak the network key during device join.  
+  *Steps:*
+  1. Scan 2.4 GHz Zigbee channels with a KillerBee adapter and capture join traffic.
+  2. Try to join as a new device and record the transport-key APS frame.
+  3. Decrypt the network key with the default ZigBeeAlliance09 key.
+  4. Check the gateway for install-code pairing and Centralized Security on each join.
+  *Example:* `zbstumbler ; zbdump -c 15 -w pcap ; zbscapy decrypt`  
+  *Expected:* Join uses install-code pairing, the default Link Key is off, and network keys never travel in the clear.  
+  *Refs:* cwe: CWE-321, CWE-326; attack: T1200; iot_top10: I3; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/radio-hacking
+
+
+## OT
+
+- [ ] **IOT-OT-001** Check automotive cybersecurity management system against UNECE R155 and ISO 21434  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds vehicle programmes without an approved CSMS or without TARA evidence for each ECU.  
+  *Steps:*
+  1. Ask for the CSMS certificate issued under UN R155 and the scope statement.
+  2. Read the TARA (threat analysis and risk assessment) coverage per vehicle platform and per ECU.
+  3. Confirm supplier contracts carry ISO 21434 obligations and incident reporting duties.
+  4. Review post-production monitoring, vulnerability handling and OTA update records.
+  *Example:* `Document review against UN R155 Annex 5 Table A1 and ISO 21434 clause 8-15`  
+  *Expected:* A current CSMS certificate exists. Every in-scope ECU has a TARA with reviewed residual risks and a post-production plan.  
+  *Refs:* nist_800_53: PM-11, SR-3; other: UNECE R155 Cyber security and CSMS, ISO/SAE 21434 Road vehicles cybersecurity engineering
+
+- [ ] **IOT-OT-002** Check medical device lifecycle against IEC 62304 and FDA premarket guidance  
+  *Severity if fail:* High | *Type:* Config Review  
+  *Objective:* Finds medical software without a current risk file, an SBOM or a vulnerability-handling process.  
+  *Steps:*
+  1. Read the IEC 62304 software safety classification (A, B or C) and the files that support it.
+  2. Confirm a current SBOM in SPDX or CycloneDX exists and is shared with operators.
+  3. Review the vulnerability-handling plan and the mean time to publish advisories.
+  4. Compare the submission with the FDA premarket cybersecurity guidance (2023).
+  *Example:* `Document review; SBOM parse (cyclonedx-cli validate); CSAF or coordinated-disclosure page check`  
+  *Expected:* Safety class is justified. A current SBOM is shared. Vulnerability handling meets premarket and postmarket requirements.  
+  *Refs:* cheatsheet: Dependency_Graph_SBOM_Cheat_Sheet; cwe: CWE-1395; other: IEC 62304 Medical device software, software life cycle processes, FDA Premarket Submissions for Management of Cybersecurity in Medical Devices (2023)
+
+- [ ] **IOT-OT-003** Check LoRaWAN join procedure and key management  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Finds deployments that use ABP with static keys or that leak the join-server root keys.  
+  *Steps:*
+  1. List devices and their activation mode (OTAA or ABP).
+  2. For OTAA, read the AppKey storage on the device and the join-server configuration.
+  3. For ABP, record the number of devices that share NwkSKey or AppSKey values.
+  4. Observe the join accept exchange and check the DevNonce replay window.
+  *Example:* `Join-server configuration review; packet capture with sniffer or gateway pcap; vendor key-storage documentation`  
+  *Expected:* OTAA is used where possible with unique AppKeys. ABP devices have unique session keys and documented rotation. DevNonce replays are rejected.  
+  *Refs:* cwe: CWE-326, CWE-294; other: LoRa Alliance LoRaWAN Specification L2 1.0.4, LoRa Alliance LoRaWAN Backend Interfaces 1.0 security notes
+
+- [ ] **IOT-OT-004** Check Matter commissioning and device attestation certificates  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds Matter devices that accept commissioning without a valid Device Attestation Certificate chain.  
+  *Steps:*
+  1. Read the device data sheet for the certified vendor ID and product ID.
+  2. Trigger a factory reset and start commissioning with chip-tool.
+  3. Capture the attestation and confirm a valid DAC chain up to the Matter PAI and PAA.
+  4. Try to commission with a self-signed DAC and confirm the commissioner rejects it.
+  *Example:* `chip-tool pairing ble-wifi 1234 <ssid> <psk> <setup_code> <discriminator>; wireshark Matter dissector`  
+  *Expected:* Commissioning succeeds only for a device with a valid DAC chain. Self-signed or wrong-vendor DACs are rejected.  
+  *Refs:* cwe: CWE-295, CWE-345; other: CSA Matter Specification 1.3 Chapter 6 Commissioning, CSA Matter Certification Declaration reference
+
+- [ ] **IOT-OT-005** Check Z-Wave S2 secure pairing and inclusion mode  
+  *Severity if fail:* Medium | *Type:* Manual, Config Review  
+  *Objective:* Finds Z-Wave networks that accept S0 or unauthenticated inclusion for devices that support S2.  
+  *Steps:*
+  1. List included devices and the Security Class used (S0, S2 Unauthenticated, S2 Authenticated, S2 Access Control).
+  2. For each S2-capable device, confirm the pairing used Authenticated or Access Control with a DSK check.
+  3. Try to include a test node with S0 to a controller configured for S2 only and confirm failure.
+  *Example:* `Controller UI inventory; Z/IP Gateway log; vendor sniffer (Z-Wave Zniffer)`  
+  *Expected:* S2-capable devices are paired with Authenticated or Access Control class. S0 is used only for legacy devices and is flagged.  
+  *Refs:* cwe: CWE-294, CWE-326; other: Z-Wave Alliance Security 2 Command Class specification
+
+- [ ] **IOT-OT-006** Check Thread network credential hygiene and commissioning roles  
+  *Severity if fail:* Medium | *Type:* Manual, Config Review  
+  *Objective:* Finds Thread networks where the network key leaks or where any device can take the commissioner role.  
+  *Steps:*
+  1. Read the Thread Border Router configuration and confirm a strong network name and PSKc.
+  2. Confirm commissioning uses the External Commissioner flow with a vetted mobile app.
+  3. Rotate the network key and confirm every device roams without a reset.
+  4. Audit who holds the Thread Credentials pairing code and where it is stored.
+  *Example:* `OpenThread Border Router dashboard; ot-ctl state; vendor commissioner app logs`  
+  *Expected:* Credentials are strong and stored in a protected location. External commissioning is limited to approved operators. Key rotation works without a service break.  
+  *Refs:* cwe: CWE-798, CWE-326; other: Thread Group Thread 1.3.0 specification, Commissioning
+
+
+## PASSWORD
+
+- [ ] **IOT-PASSWORD-001** Find default and shared credentials on the device  
+  *Severity if fail:* Critical | *Type:* Manual  
+  *Objective:* Finds devices that ship with the same login on every unit.  
+  *Steps:*
+  1. Read the quick start guide and the label for default logins.
+  2. Log in to each interface with the default login.
+  3. Reset two devices to factory state.
+  4. Compare the credentials of the two devices.
+  *Example:* `nmap -sV -p- device; hydra is not needed: try only the vendor documented login on a lab unit.`  
+  *Expected:* Each device has a unique credential or forces a new one at first use. A reset never restores a shared default.  
+  *Refs:* other: UK Code of Practice for Consumer IoT Security provision 1, as listed in iot_map.md, GSMA CLP13_6.8; cwe: CWE-1392, CWE-1393, CWE-1391; attack: T1694.001; iot_top10: I1, I9
+
+- [ ] **IOT-PASSWORD-002** Search the firmware for hard-coded passwords and keys  
+  *Severity if fail:* Critical | *Type:* Manual, Automated  
+  *Objective:* Finds credentials and backdoor accounts inside the firmware image.  
+  *Steps:*
+  1. Get the firmware image from the vendor site or the device.
+  2. Unpack it with binwalk -e.
+  3. Search the files for passwd, shadow, keys and strings.
+  4. Test each found account on a lab device.
+  *Example:* `binwalk -e fw.bin; firmwalker.sh _fw.bin.extracted; strings -n 8 bin/* | grep -i pass; cat etc/shadow.`  
+  *Expected:* The firmware holds no hard-coded password, key or backdoor account. All secrets are made per device.  
+  *Refs:* other: UK Code of Practice for Consumer IoT Security provision 4, as listed in iot_map.md; cwe: CWE-798, CWE-259, CWE-321; cheatsheet: Key_Management_Cheat_Sheet, Secrets_Management_Cheat_Sheet; attack: T1694.002; iot_top10: I1, I7  
+  *See:* WEB-CRYPTO-018
+
+- [ ] **IOT-PASSWORD-003** Test password policy and lock-out on the device interfaces  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds weak passwords and unlimited guessing on web, SSH and Telnet.  
+  *Steps:*
+  1. List every interface that accepts a password.
+  2. Set a short and a common password.
+  3. Send 20 wrong logins in a row to a lab unit.
+  4. Check for a delay, a lock or an alert.
+  *Example:* `Burp Intruder at low rate on the device web login; nmap --script ssh-auth-methods.`  
+  *Expected:* The device rejects weak passwords. Repeated wrong logins cause a delay or a lock.  
+  *Refs:* cwe: CWE-1391; cheatsheet: Password_Storage_Cheat_Sheet; attack: T0859; iot_top10: I1
+
+- [ ] **IOT-PASSWORD-004** Check how the device stores and checks user passwords  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds clear text and weak hashes in device databases.  
+  *Steps:*
+  1. Find the password file or database in the extracted firmware.
+  2. Read the stored value format.
+  3. Identify the hash type and salt.
+  4. Check the hash cost.
+  *Example:* `cat etc/shadow; sqlite3 config.db .dump; look for crypt prefixes $1$, $5$, $6$, $y$.`  
+  *Expected:* Passwords are stored with a salted, slow hash such as Argon2id, bcrypt or PBKDF2.  
+  *Refs:* cwe: CWE-256, CWE-257, CWE-916; cheatsheet: Password_Storage_Cheat_Sheet; iot_top10: I1, I7  
+  *See:* WEB-CRYPTO-013
+
+- [ ] **IOT-PASSWORD-005** Check device-to-cloud identity and mutual authentication  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds devices that share one cloud key or do not prove their identity.  
+  *Steps:*
+  1. Capture the device enrollment.
+  2. Compare the device credentials of two units.
+  3. Present one device credential from another device in a lab.
+  4. Check that the cloud rejects the copy.
+  *Example:* `Wireshark and a lab proxy; compare client certificates or tokens of two devices.`  
+  *Expected:* Each device has its own identity. The cloud rejects a credential that comes from a different unit or is revoked.  
+  *Refs:* other: GSMA CLP13_6.20, GSMA CLP13_7.6; cwe: CWE-306, CWE-798; iot_top10: I1, I3
+
+
+## PHYSICAL
+
+- [ ] **IOT-PHYSICAL-001** Review the casing, ports and tamper protection of the device  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds exposed ports and a casing that gives easy access to the board.  
   *Steps:*
@@ -381,7 +597,7 @@
   *Expected:* Unused ports are closed. The casing shows tamper evidence. Debug pads are removed or locked.  
   *Refs:* other: GSMA CLP13_7.3; cheatsheet: Drone_Security_Cheat_Sheet; iot_top10: I10
 
-- [ ] **IOT-PHYS-002** Test flash and memory extraction  
+- [ ] **IOT-PHYSICAL-002** Test flash and memory extraction  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds devices where an attacker can read the firmware and secrets from the chip.  
   *Steps:*
@@ -393,7 +609,7 @@
   *Expected:* Read-out protection or storage encryption stops the use of a dump. Secrets are not in clear text.  
   *Refs:* other: GSMA CLP13_7.1, GSMA CLP13_9.4; cwe: CWE-312, CWE-1191; cheatsheet: Drone_Security_Cheat_Sheet, Cryptographic_Storage_Cheat_Sheet; attack: T0893; iot_top10: I10, I7
 
-- [ ] **IOT-PHYS-003** Test the physical access of lost or captured devices to cloud accounts  
+- [ ] **IOT-PHYSICAL-003** Test the physical access of lost or captured devices to cloud accounts  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds devices that give a finder access to the account or network.  
   *Steps:*
@@ -405,7 +621,7 @@
   *Expected:* A stolen device does not give lasting access. The owner can revoke the device and its tokens.  
   *Refs:* cwe: CWE-922, CWE-522; cheatsheet: Drone_Security_Cheat_Sheet, Automotive_Security_Cheat_Sheet; attack: T0859; iot_top10: I10, I8
 
-- [ ] **IOT-PHYS-004** Check side channels and fault injection protection for high-risk devices  
+- [ ] **IOT-PHYSICAL-004** Check side channels and fault injection protection for high-risk devices  
   *Severity if fail:* Info | *Type:* Config Review  
   *Objective:* Finds secrets that leak through power analysis or glitches.  
   *Steps:*
@@ -417,10 +633,48 @@
   *Expected:* Devices with high risk use certified secure elements. The vendor holds a test report.  
   *Refs:* other: GSMA CLP13_9.6, GSMA CLP13_9.3; iot_top10: I10
 
+- [ ] **IOT-PHYSICAL-005** Test JTAG and UART debug port access and lock state  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds active debug interfaces that give shell or memory access to an attacker with physical access.  
+  *Steps:*
+  1. Open the casing and find the JTAG and UART pads on the board.
+  2. Connect a logic analyzer or bus pirate to each pad.
+  3. Try to get a JTAG connection with OpenOCD or a vendor tool.
+  4. Try to get a UART console at common baud rates.
+  5. Check whether the debug port gives a root shell, a bootloader prompt or memory read access.
+  6. Make sure the production fuses disable JTAG and UART gives no shell.
+  *Example:* `UART: screen /dev/ttyUSB0 115200 on each candidate pad. JTAG: openocd -f interface/ftdi.cfg -f target/chip.cfg. Check the boot log for shell prompts.`  
+  *Expected:* JTAG is disabled by hardware fuses on production units. UART gives no interactive shell and no bootloader access. Debug output is off or shows no secrets.  
+  *Refs:* cwe: CWE-1191, CWE-489; cheatsheet: Drone_Security_Cheat_Sheet; attack: T0893; iot_top10: I10
 
-## PRIV
+- [ ] **IOT-PHYSICAL-006** Test UART debug console for root shell exposure  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Find devices that drop to a root shell or bootloader on UART with no password after power-up.  
+  *Steps:*
+  1. Locate UART pads on the PCB and confirm pin levels with a logic analyzer.
+  2. Attach a USB-TTL adapter at the common baud rates and record boot output.
+  3. Try to interrupt bootloader with Ctrl-C and read for a shell prompt.
+  4. Check the device config for console disabled on the production build.
+  *Example:* `picocom -b 115200 /dev/ttyUSB0 ; interrupt with Ctrl-C at U-Boot prompt`  
+  *Expected:* UART is disabled on production, or the boot sequence asks for a strong password and bootloader is locked.  
+  *Refs:* cwe: CWE-1263, CWE-287; attack: T1200; iot_top10: I9; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
 
-- [ ] **IOT-PRIV-001** Map the personal data that the device and its cloud collect  
+- [ ] **IOT-PHYSICAL-007** Test SPI flash dump for secret and key material  
+  *Severity if fail:* Critical | *Type:* Manual  
+  *Objective:* Find devices whose external SPI flash holds plaintext credentials, keys or cloud tokens that a desolder dump reveals.  
+  *Steps:*
+  1. Identify the SPI flash chip and connect a programmer with a SOIC-8 clip.
+  2. Dump the chip contents with flashrom and extract the filesystem with binwalk.
+  3. Grep the extracted filesystem for keys, cloud tokens and WPA-PSK strings.
+  4. Check the design for external flash encryption with a per-device key.
+  *Example:* `flashrom -p ch341a_spi -r dump.bin ; binwalk -e dump.bin ; grep -r 'BEGIN PRIVATE KEY' _dump.bin.extracted/`  
+  *Expected:* External flash is encrypted with a per-device key or holds no cleartext secret.  
+  *Refs:* cwe: CWE-312, CWE-311; attack: T1200; iot_top10: I9; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access
+
+
+## PRIVACY
+
+- [ ] **IOT-PRIVACY-001** Map the personal data that the device and its cloud collect  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds data that the device collects without need or without notice.  
   *Steps:*
@@ -433,7 +687,7 @@
   *Refs:* other: UK Code of Practice for Consumer IoT Security provision 8, as listed in iot_map.md, GSMA CLP11_6; cwe: CWE-359, CWE-201; iot_top10: I6  
   *See:* MOB-PRIV-004
 
-- [ ] **IOT-PRIV-002** Test removal of personal data at factory reset and transfer of ownership  
+- [ ] **IOT-PRIVACY-002** Test removal of personal data at factory reset and transfer of ownership  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds data that stays on a device after reset or sale.  
   *Steps:*
@@ -445,7 +699,7 @@
   *Expected:* A factory reset removes all personal data and credentials. Users get clear steps to delete data.  
   *Refs:* other: UK Code of Practice for Consumer IoT Security provision 11, as listed in iot_map.md, GSMA CLP13_8.10; cwe: CWE-212, CWE-312; cheatsheet: Drone_Security_Cheat_Sheet; iot_top10: I6, I8
 
-- [ ] **IOT-PRIV-003** Check unique device identifiers and metadata for tracking  
+- [ ] **IOT-PRIVACY-003** Check unique device identifiers and metadata for tracking  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds identifiers that let others track users.  
   *Steps:*
@@ -457,7 +711,7 @@
   *Expected:* Identifiers are random or rotate where possible. Metadata is not shared without a stated need.  
   *Refs:* other: GSMA CLP13_7.8, GSMA CLP13_8.11; cwe: CWE-359; iot_top10: I6
 
-- [ ] **IOT-PRIV-004** Check consent, privacy controls and third-party sharing for the device  
+- [ ] **IOT-PRIVACY-004** Check consent, privacy controls and third-party sharing for the device  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds sharing with partners without consent and no control for the user.  
   *Steps:*
@@ -471,74 +725,9 @@
   *See:* PRIV-CONSENT-003, PRIV-SHARE-001
 
 
-## PWD
+## UPDATE
 
-- [ ] **IOT-PWD-001** Find default and shared credentials on the device  
-  *Severity if fail:* Critical | *Type:* Manual  
-  *Objective:* Finds devices that ship with the same login on every unit.  
-  *Steps:*
-  1. Read the quick start guide and the label for default logins.
-  2. Log in to each interface with the default login.
-  3. Reset two devices to factory state.
-  4. Compare the credentials of the two devices.
-  *Example:* `nmap -sV -p- device; hydra is not needed: try only the vendor documented login on a lab unit.`  
-  *Expected:* Each device has a unique credential or forces a new one at first use. A reset never restores a shared default.  
-  *Refs:* other: UK Code of Practice for Consumer IoT Security provision 1, as listed in iot_map.md, GSMA CLP13_6.8; cwe: CWE-1392, CWE-1393, CWE-1391; attack: T1694.001; iot_top10: I1, I9
-
-- [ ] **IOT-PWD-002** Search the firmware for hard-coded passwords and keys  
-  *Severity if fail:* Critical | *Type:* Manual, Automated  
-  *Objective:* Finds credentials and backdoor accounts inside the firmware image.  
-  *Steps:*
-  1. Get the firmware image from the vendor site or the device.
-  2. Unpack it with binwalk -e.
-  3. Search the files for passwd, shadow, keys and strings.
-  4. Test each found account on a lab device.
-  *Example:* `binwalk -e fw.bin; firmwalker.sh _fw.bin.extracted; strings -n 8 bin/* | grep -i pass; cat etc/shadow.`  
-  *Expected:* The firmware holds no hard-coded password, key or backdoor account. All secrets are made per device.  
-  *Refs:* other: UK Code of Practice for Consumer IoT Security provision 4, as listed in iot_map.md; cwe: CWE-798, CWE-259, CWE-321; cheatsheet: Key_Management_Cheat_Sheet, Secrets_Management_Cheat_Sheet; attack: T1694.002; iot_top10: I1, I7  
-  *See:* WEB-CRYPTO-018
-
-- [ ] **IOT-PWD-003** Test password policy and lock-out on the device interfaces  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds weak passwords and unlimited guessing on web, SSH and Telnet.  
-  *Steps:*
-  1. List every interface that accepts a password.
-  2. Set a short and a common password.
-  3. Send 20 wrong logins in a row to a lab unit.
-  4. Check for a delay, a lock or an alert.
-  *Example:* `Burp Intruder at low rate on the device web login; nmap --script ssh-auth-methods.`  
-  *Expected:* The device rejects weak passwords. Repeated wrong logins cause a delay or a lock.  
-  *Refs:* cwe: CWE-1391; cheatsheet: Password_Storage_Cheat_Sheet; attack: T0859; iot_top10: I1
-
-- [ ] **IOT-PWD-004** Check how the device stores and checks user passwords  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds clear text and weak hashes in device databases.  
-  *Steps:*
-  1. Find the password file or database in the extracted firmware.
-  2. Read the stored value format.
-  3. Identify the hash type and salt.
-  4. Check the hash cost.
-  *Example:* `cat etc/shadow; sqlite3 config.db .dump; look for crypt prefixes $1$, $5$, $6$, $y$.`  
-  *Expected:* Passwords are stored with a salted, slow hash such as Argon2id, bcrypt or PBKDF2.  
-  *Refs:* cwe: CWE-256, CWE-257, CWE-916; cheatsheet: Password_Storage_Cheat_Sheet; iot_top10: I1, I7  
-  *See:* WEB-CRYPTO-013
-
-- [ ] **IOT-PWD-005** Check device-to-cloud identity and mutual authentication  
-  *Severity if fail:* High | *Type:* Manual  
-  *Objective:* Finds devices that share one cloud key or do not prove their identity.  
-  *Steps:*
-  1. Capture the device enrollment.
-  2. Compare the device credentials of two units.
-  3. Present one device credential from another device in a lab.
-  4. Check that the cloud rejects the copy.
-  *Example:* `Wireshark and a lab proxy; compare client certificates or tokens of two devices.`  
-  *Expected:* Each device has its own identity. The cloud rejects a credential that comes from a different unit or is revoked.  
-  *Refs:* other: GSMA CLP13_6.20, GSMA CLP13_7.6; cwe: CWE-306, CWE-798; iot_top10: I1, I3
-
-
-## UPD
-
-- [ ] **IOT-UPD-001** Check that firmware updates are signed and the device checks the signature  
+- [ ] **IOT-UPDATE-001** Check that firmware updates are signed and the device checks the signature  
   *Severity if fail:* Critical | *Type:* Manual  
   *Objective:* Finds devices that install unsigned or changed firmware.  
   *Steps:*
@@ -550,7 +739,7 @@
   *Expected:* The device rejects firmware with a missing or wrong signature.  
   *Refs:* other: UK Code of Practice for Consumer IoT Security provision 3, as listed in iot_map.md, GSMA CLP13_6.11, GSMA CLP13_7.5; cwe: CWE-347, CWE-494, CWE-345; cheatsheet: Drone_Security_Cheat_Sheet, Automotive_Security_Cheat_Sheet, Software_Supply_Chain_Security_Cheat_Sheet; attack: T1693.001, T1693; iot_top10: I4
 
-- [ ] **IOT-UPD-002** Test the update channel for transport protection  
+- [ ] **IOT-UPDATE-002** Test the update channel for transport protection  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds update downloads over HTTP or TLS without certificate checks.  
   *Steps:*
@@ -562,7 +751,7 @@
   *Expected:* The device gets updates over TLS with certificate validation. It rejects a proxy response.  
   *Refs:* cwe: CWE-319, CWE-295; cheatsheet: Automotive_Security_Cheat_Sheet; attack: T0830; iot_top10: I4, I7
 
-- [ ] **IOT-UPD-003** Test anti-rollback of firmware  
+- [ ] **IOT-UPDATE-003** Test anti-rollback of firmware  
   *Severity if fail:* High | *Type:* Manual  
   *Objective:* Finds devices that accept older vulnerable firmware.  
   *Steps:*
@@ -574,7 +763,7 @@
   *Expected:* The device refuses older firmware versions. A version counter in protected storage enforces this.  
   *Refs:* cwe: CWE-1329; cheatsheet: Drone_Security_Cheat_Sheet, Automotive_Security_Cheat_Sheet; iot_top10: I4
 
-- [ ] **IOT-UPD-004** Test interrupted updates and recovery  
+- [ ] **IOT-UPDATE-004** Test interrupted updates and recovery  
   *Severity if fail:* Medium | *Type:* Manual  
   *Objective:* Finds devices that stay broken or unprotected after a failed update.  
   *Steps:*
@@ -586,7 +775,7 @@
   *Expected:* The device boots a known good image or a signed recovery image. It never runs half-written code.  
   *Refs:* cwe: CWE-345; cheatsheet: Automotive_Security_Cheat_Sheet; attack: T0800; iot_top10: I4, I8
 
-- [ ] **IOT-UPD-005** Check update notices and the published support period  
+- [ ] **IOT-UPDATE-005** Check update notices and the published support period  
   *Severity if fail:* Low | *Type:* Config Review, Manual  
   *Objective:* Finds products with no update notice or published end of support.  
   *Steps:*
@@ -597,3 +786,29 @@
   *Example:* `Document review: support policy, release notes, update UI.`  
   *Expected:* Users see update notices with the reason. The vendor publishes a minimum support period.  
   *Refs:* other: UK Code of Practice for Consumer IoT Security provision 3, as listed in iot_map.md; iot_top10: I4, I8
+
+- [ ] **IOT-UPDATE-006** Check firmware rollback protection and version enforcement  
+  *Severity if fail:* High | *Type:* Manual  
+  *Objective:* Finds devices that accept a downgrade to a known vulnerable version through a replay or manual flash.  
+  *Steps:*
+  1. Read the anti-rollback counter or version fuse from the bootloader.
+  2. Try to install a signed firmware package that is one major version older in a lab.
+  3. Try to write an older image directly to flash in a lab.
+  4. Make sure the bootloader or secure element rejects each downgrade try.
+  5. Check that the rollback counter advances on each update.
+  *Example:* `Read the counter: fw_printenv rollback_index; flash an older signed image with the vendor tool and read the error; check the OTP fuse with a JTAG read in a lab.`  
+  *Expected:* The device refuses to boot firmware older than the rollback counter. The counter sits in one-time-programmable storage or a secure element and advances with each update.  
+  *Refs:* cwe: CWE-1329, CWE-345; cheatsheet: Drone_Security_Cheat_Sheet, Automotive_Security_Cheat_Sheet; iot_top10: I4  
+  *See:* IOT-UPDATE-003
+
+- [ ] **IOT-UPDATE-007** Test OTA firmware update for signature and rollback  
+  *Severity if fail:* Critical | *Type:* Manual  
+  *Objective:* Find devices that accept unsigned firmware or that let an attacker roll back to a vulnerable version.  
+  *Steps:*
+  1. Capture the OTA update flow on a captive proxy and record the manifest and binary.
+  2. Replace the binary with a modified copy and resubmit the update.
+  3. Push an older signed firmware and record whether the device accepts the version.
+  4. Check that the update checks a signature chain and a monotonic version counter.
+  *Example:* `mitmproxy -p 8080 ; curl --data-binary @evil.bin https://ota/update`  
+  *Expected:* Updates need a chained signature, and a rollback to an earlier signed version is refused.  
+  *Refs:* cwe: CWE-494, CWE-347; attack: T1195.002; iot_top10: I9; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/hardware-physical-access

@@ -1,6 +1,6 @@
 # MOBILE security test cases
 
-131 tests. Tick the box when the test passes.
+146 tests. Tick the box when the test passes.
 
 
 ## AUTH
@@ -527,74 +527,127 @@
   *Refs:* mobile_top10: M10:2024; masvs: MASVS-CRYPTO-2; maswe: MASWE-0017; cheatsheet: Key_Management_Cheat_Sheet
 
 
-## TASK
+## IOS
 
-- [ ] **MOB-TASK-001** Check Android activities for task affinity and task reparenting hijack  
-  *Severity if fail:* Medium | *Type:* Config Review, Manual | *Level:* MASVS L2  
-  *Objective:* Find activities with a task affinity or reparenting setting that lets another app move its screen into the task of the app.  
+- [ ] **MOB-IOS-001** Check Keychain access group scoping for shared items  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds Keychain items shared with other apps of the team that should stay private to the app.  
   *Steps:*
-  1. Decode the manifest. List all activities with the taskAffinity, allowTaskReparenting and launchMode attributes.
-  2. Find the attribute allowTaskReparenting set to true on the application or on an activity. Examine the reason.
-  3. Make sure the activities that show login or sensitive screens use the default task affinity and no custom value.
-  4. Make sure no activity uses a launch mode that places it in a task of another app without need.
-  5. Read minSdkVersion. Note if it is lower than 30. Only Android 11 and later fix version 2 of the attack.
-  6. On a test device, install the test app that sets the same taskAffinity. Start the target app and look for the screen of the test app on top.
-  7. Make sure the user does not see a foreign screen when the app opens or when a sensitive activity ends.
-  *Example:* `apktool d app.apk -o out; grep -nE "taskAffinity|allowTaskReparenting|launchMode" out/AndroidManifest.xml; aapt dump badging app.apk | grep sdkVersion; adb shell dumpsys activity activities | grep -A3 "Task id"`  
-  *Expected:* No activity sets allowTaskReparenting to true or a custom taskAffinity without a reason. The target app opens its own screens only, and minSdkVersion is 30 or higher.  
-  *Refs:* mobile_top10: M8:2024; masvs: MASVS-PLATFORM-3; maswe: MASWE-0039; cwe: CWE-1021, CWE-451; capec: CAPEC-501; other: Android StrandHogg guide: https://developer.android.com/privacy-and-security/risks/strandhogg  
-  *See:* MOB-UI-005, MOB-CODE-001, MOB-IPC-001
+  1. List every Keychain query in the code and note the kSecAttrAccessGroup value.
+  2. Compare each access group with the team identifier prefix and the Keychain Sharing entitlement.
+  3. For each shared group, list the apps that read and write items.
+  4. Try to read a sensitive item from a sibling app in the same group.
+  *Example:* `grep -rn "kSecAttrAccessGroup\|kSecAttrSynchronizable" src/; codesign -d --entitlements :- App.app; otool -l App | grep -A2 keychain-access-groups`  
+  *Expected:* Only items that are meant to be shared use a group. Secrets stay in the app-only group. No sibling app can read sensitive items.  
+  *Refs:* mobile_top10: M2:2024; masvs: MASVS-STORAGE-1; cwe: CWE-359; other: Apple Platform Security Guide, Keychain data protection
 
-
-## XPLAT
-
-- [ ] **MOB-XPLAT-001** Check pinning and TLS in the own network stack of cross-platform apps  
-  *Severity if fail:* Medium | *Type:* Manual, Code Review | *Level:* MASVS L2  
-  *Objective:* Find cross-platform apps whose own HTTP stack ignores the platform pinning, trust and cleartext settings.  
+- [ ] **MOB-IOS-002** Check kSecAttrAccessible level on Keychain items  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds items that stay readable when the device is locked or that sync to iCloud when they should not.  
   *Steps:*
-  1. Identify the framework from the app package. Find out if the app uses the platform HTTP stack or its own.
-  2. For Flutter, look for pinning in Dart code with SecurityContext or a badCertificateCallback. NSC and ATS pins do not apply to Dart.
-  3. Look in the Dart code for a badCertificateCallback that returns true without a check.
-  4. For React Native on iOS, check if the pins in ATS or the URLSession code cover the traffic. For Cordova, check the native pinning plugin.
-  5. Set a system proxy and start the app. A Flutter app does not use the system proxy, so route its traffic by iptables or DNS.
-  6. Look at the traffic to first-party domains with a proxy certificate that the device trusts. Make sure the connection fails.
-  7. Look for HTTP URLs and cleartext traffic that the framework allows when the platform settings forbid it.
-  *Example:* `reflutter app.apk (test device only); frida -U -f com.example.app -l disable-flutter-tls.js; iptables -t nat -A OUTPUT -p tcp --dport 443 -j DNAT --to <proxy>:8080; grep -rn "badCertificateCallback\|SecurityContext" lib/`  
-  *Expected:* The app pins first-party domains in the code path that the framework uses. A trusted proxy certificate does not give access to traffic, and cleartext is not allowed.  
-  *Refs:* mobile_top10: M5:2024; masvs: MASVS-NETWORK-1, MASVS-NETWORK-2; mastg: MASTG-TEST-0237; maswe: MASWE-0028, MASWE-0026; cheatsheet: Pinning_Cheat_Sheet; cwe: CWE-295  
-  *See:* MOB-NETWORK-006, MOB-NETWORK-013, MOB-NETWORK-015
+  1. For each Keychain add or update call, list the kSecAttrAccessible constant and the kSecAttrSynchronizable flag.
+  2. Mark items that use kSecAttrAccessibleAlways or kSecAttrAccessibleAlwaysThisDeviceOnly.
+  3. Mark items where synchronizable is true for secrets that should stay on the device.
+  4. Reboot the device and try to read each item before the user unlocks.
+  *Example:* `grep -rn "kSecAttrAccessible\|kSecAttrSynchronizable" src/; frida-trace -U -f <bundle> -i SecItemAdd -i SecItemCopyMatching`  
+  *Expected:* Secrets use WhenUnlockedThisDeviceOnly or WhenPasscodeSetThisDeviceOnly. No secret syncs to iCloud. Items are unreadable before first unlock.  
+  *Refs:* mobile_top10: M9:2024; masvs: MASVS-STORAGE-1, MASVS-STORAGE-2; cwe: CWE-312; other: Apple Keychain Services, kSecAttrAccessible values
 
-- [ ] **MOB-XPLAT-002** Check the integrity of React Native bundles and over-the-air updates  
-  *Severity if fail:* Medium | *Type:* Manual | *Level:* MASVS R  
-  *Objective:* Find apps that run a changed or downloaded JavaScript bundle without an integrity check.  
+- [ ] **MOB-IOS-003** Check App Attest and DeviceCheck for client integrity  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds back ends that trust client requests without a hardware-backed proof of app integrity.  
   *Steps:*
-  1. Unpack the package. Find assets/index.android.bundle on Android or main.jsbundle on iOS.
-  2. Look at the bundle. Note if it is minified JavaScript or Hermes bytecode.
-  3. Change a harmless string in the bundle. Repack and re-sign the app. Install it on the test device.
-  4. Start the app. Look for an integrity check or tamper detection that stops the app.
-  5. Find the code that downloads a new bundle or update. Make sure the app checks a signature or a hash before it runs the update.
-  6. Replace the downloaded bundle in a test environment. Make sure the app rejects it.
-  7. Make sure the app does not run a bundle after a failed integrity check.
-  *Example:* `unzip app.apk -d out; file out/assets/index.android.bundle; hermes-dec out/assets/index.android.bundle; apktool b out; apksigner sign --ks test.jks app.apk`  
-  *Expected:* The app detects a changed bundle and refuses to run an unsigned or changed update. A failed integrity check stops the use of the resource.  
-  *Refs:* mobile_top10: M7:2024; masvs: MASVS-RESILIENCE-2, MASVS-CODE-4; maswe: MASWE-0057; cwe: CWE-494, CWE-345  
-  *See:* MOB-RESIL-008, MOB-STORAGE-009, MOB-CODE-009
+  1. Read the client code for DCAppAttestService calls and the attestation flow.
+  2. Read the server code for key registration, assertion verification and nonce handling.
+  3. Replay an assertion to a different request and make sure the server rejects it.
+  4. Try to call the protected endpoint without a valid assertion.
+  *Example:* `grep -rn "DCAppAttestService\|generateAssertion\|attestKey" src/; curl without App-Attest header; replay a captured assertion with a new nonce`  
+  *Expected:* Sensitive endpoints require an App Attest assertion that binds the request to a fresh nonce and a registered key. The server rejects reuse and missing assertions.  
+  *Refs:* mobile_top10: M4:2024, M8:2024; masvs: MASVS-RESILIENCE-3; cwe: CWE-345; other: Apple DeviceCheck and App Attest, Establishing your app's integrity
 
-- [ ] **MOB-XPLAT-003** Check hybrid app WebViews, plugins and allowed origins  
-  *Severity if fail:* High | *Type:* Manual, Code Review | *Level:* MASVS L1  
-  *Objective:* Find hybrid apps that load untrusted origins in a WebView with native bridges, or that ship vulnerable web libraries and plugins.  
+- [ ] **MOB-IOS-004** Check Universal Links and apple-app-site-association  
+  *Severity if fail:* Medium | *Type:* Manual, Config Review  
+  *Objective:* Finds Universal Links that any app can claim or that point to attacker-controlled hosts.  
   *Steps:*
-  1. List the origins that the app may load in its WebView. Read the allowed origin and navigation settings of the framework.
-  2. Make sure the list holds only the origins that the app needs and has no wildcard.
-  3. Make sure JavaScript is on only for content that the app controls.
-  4. Look at the native plugins that the page can call. Make sure untrusted content cannot reach sensitive plugins.
-  5. Try to load a page from another origin in the WebView, for example by a link or a redirect. Make sure the app blocks it.
-  6. List the plugins and the JavaScript libraries in the package. Compare their versions with known vulnerabilities.
-  7. Make sure external content opens in Custom Tabs when the app does not need a WebView for it.
-  *Example:* `grep -rn "loadUrl\|allow" config.xml capacitor.config.*; npm audit; retire --path www/`  
-  *Expected:* The WebView loads only listed origins. Untrusted content cannot call sensitive plugins, and plugins and web libraries have no known vulnerabilities.  
-  *Refs:* mobile_top10: M2:2024; masvs: MASVS-PLATFORM-2, MASVS-CODE-3; maswe: MASWE-0035; cwe: CWE-749  
-  *See:* MOB-WEBVIEW-003, MOB-WEBVIEW-007, MOB-CODE-004
+  1. Fetch the apple-app-site-association file from every domain in the Associated Domains entitlement.
+  2. Check that it is served over HTTPS with the correct content type and no redirect.
+  3. Check each path pattern and compare it with the deep link handler in the app.
+  4. Craft a universal link with a crafted path and open it from Mail or Notes.
+  *Example:* `curl -I https://target/.well-known/apple-app-site-association; codesign -d --entitlements :- App.app | grep applinks; grep -rn "continueUserActivity\|NSUserActivityTypeBrowsingWeb" src/`  
+  *Expected:* AASA is served over HTTPS without redirect. Path patterns are precise. The app validates the incoming NSUserActivity URL before taking action.  
+  *Refs:* mobile_top10: M4:2024; masvs: MASVS-PLATFORM-3; cwe: CWE-939; other: Apple Associated Domains, Supporting Universal Links
+
+- [ ] **MOB-IOS-005** Check Associated Domains entitlement scope  
+  *Severity if fail:* Medium | *Type:* Config Review  
+  *Objective:* Finds Associated Domains entries that give more trust than needed, such as wildcard web credentials.  
+  *Steps:*
+  1. Read the Associated Domains entitlement in the app.
+  2. List each service (applinks, webcredentials, activitycontinuation, appclips).
+  3. For each entry, confirm the domain belongs to the vendor and the service is needed.
+  4. Check for wildcard patterns and overly broad webcredentials entries.
+  *Example:* `codesign -d --entitlements :- App.app; plutil -p App.app/embedded.mobileprovision`  
+  *Expected:* Only domains the vendor controls appear. No wildcard webcredentials. Each service has a documented reason.  
+  *Refs:* masvs: MASVS-PLATFORM-3; cwe: CWE-1395; other: Apple Associated Domains entitlement reference
+
+- [ ] **MOB-IOS-006** Check custom URL scheme hijacking risk  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds sensitive flows that depend on a custom URL scheme that another app can register.  
+  *Steps:*
+  1. List every CFBundleURLSchemes entry in Info.plist.
+  2. Find every openURL handler in the code and the action it takes.
+  3. Install a second app that registers the same scheme on a test device.
+  4. Open the URL and check which app receives it and whether the handler takes sensitive action.
+  *Example:* `plutil -p Info.plist | grep -A3 CFBundleURLSchemes; grep -rn "application:openURL\|scene:openURLContexts" src/`  
+  *Expected:* Custom schemes do not carry secrets or auth tokens. Sensitive flows use Universal Links or require a confirmation step after the openURL call.  
+  *Refs:* mobile_top10: M4:2024; masvs: MASVS-PLATFORM-3; cwe: CWE-939; capec: CAPEC-593
+
+- [ ] **MOB-IOS-007** Check XPC service authorization and audit token  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds XPC services that take requests from any client without checking the caller.  
+  *Steps:*
+  1. List every NSXPCListener and xpc_connection_create in the code.
+  2. Read the shouldAcceptNewConnection handler and the message handlers.
+  3. Make sure each handler checks the audit token with SecCodeCopyGuestWithAttributes or audit_token_to_pid and code requirements.
+  4. Try to connect from a test tool with a different code signature.
+  *Example:* `grep -rn "NSXPCListener\|shouldAcceptNewConnection\|SecCodeCopyGuest\|audit_token" src/; otool -l svc.xpc`  
+  *Expected:* Each XPC service checks the caller's code requirements before accepting a message. A tool with a different signature is rejected.  
+  *Refs:* masvs: MASVS-PLATFORM-1; cwe: CWE-862; other: Apple XPC Services, Creating XPC Services
+
+- [ ] **MOB-IOS-008** Check App Groups container data exposure  
+  *Severity if fail:* Medium | *Type:* Manual, Code Review  
+  *Objective:* Finds data written to a shared App Group that other apps in the group should not read.  
+  *Steps:*
+  1. Read the com.apple.security.application-groups entitlement.
+  2. List every call that reads the container URL for the group.
+  3. List files, defaults and Core Data stores that live in the container and classify them.
+  4. Make sure sensitive data stays outside the shared container or is encrypted with a key held outside it.
+  *Example:* `codesign -d --entitlements :- App.app | grep application-groups; grep -rn "containerURLForSecurityApplicationGroupIdentifier\|UserDefaults(suiteName" src/`  
+  *Expected:* The shared container holds only data that every member app may read. Secrets live in the app-only container or the Keychain.  
+  *Refs:* masvs: MASVS-STORAGE-1; cwe: CWE-359; other: Apple App Groups entitlement reference
+
+- [ ] **MOB-IOS-009** Check Secure Enclave key generation and attestation  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds private keys that live outside the Secure Enclave when they should stay inside, or keys without attestation.  
+  *Steps:*
+  1. For each SecKeyCreateRandomKey call, check kSecAttrTokenID for kSecAttrTokenIDSecureEnclave.
+  2. Check the access control flags for biometryCurrentSet, userPresence or applicationPassword.
+  3. For keys that sign server requests, check that the server verifies an attestation statement.
+  4. Try to export a Secure Enclave key and make sure the attempt fails.
+  *Example:* `grep -rn "SecKeyCreateRandomKey\|kSecAttrTokenIDSecureEnclave\|SecAccessControlCreate" src/; openssl verify -CAfile apple_app_attestation_root.pem attest.pem`  
+  *Expected:* Signing keys are generated in the Secure Enclave with the right access flags. Server verifies an attestation chain that roots in Apple.  
+  *Refs:* mobile_top10: M10:2024; masvs: MASVS-CRYPTO-1, MASVS-CRYPTO-2; cwe: CWE-326; other: Apple Platform Security, Secure Enclave
+
+- [ ] **MOB-IOS-010** Check LAContext fallback and policy for Face ID and Touch ID  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Finds local authentication flows that fall back to a device passcode or a hooked callback when the biometric check fails.  
+  *Steps:*
+  1. Find every LAContext.evaluatePolicy call.
+  2. Check which policy is used (deviceOwnerAuthenticationWithBiometrics vs deviceOwnerAuthentication).
+  3. Check the handling of LAErrorBiometryLockout, LAErrorUserFallback and LAErrorAuthenticationFailed.
+  4. Hook the reply handler and force success, then check whether the protected action runs.
+  *Example:* `grep -rn "LAContext\|evaluatePolicy\|deviceOwnerAuthentication" src/; frida-trace -U -f <bundle> -m "-[LAContext evaluatePolicy:localizedReason:reply:]"`  
+  *Expected:* Sensitive actions use biometry-only policy where allowed, bind the result to a Keychain key operation, and refuse to run on a forced-success callback.  
+  *Refs:* mobile_top10: M3:2024; masvs: MASVS-AUTH-2; cwe: CWE-287; other: Apple LocalAuthentication framework reference
 
 
 ## IPC
@@ -778,6 +831,18 @@
   *Example:* `adb shell content query --uri content://<authority>/students/1%20OR%201=1 ; adb shell content query --uri content://<authority>/students --where "name='a' OR '1'='1" ; grep -rn "appendWhere\|getPathSegments\|rawQuery" out/`  
   *Expected:* The provider binds all input from URIs and selection arguments as parameters. No input becomes part of the SQL text.  
   *Refs:* mobile_top10: M4:2024; masvs: MASVS-CODE-4, MASVS-PLATFORM-1; mastg: MASTG-TEST-0339; maswe: MASWE-0050; cheatsheet: Input_Validation_Cheat_Sheet; cwe: CWE-20, CWE-22, CWE-73, CWE-89, CWE-116
+
+- [ ] **MOB-IPC-014** Test iOS universal link for assetlinks and host-header hijack  
+  *Severity if fail:* High | *Type:* Manual, Config Review  
+  *Objective:* Find iOS apps whose Associated Domains let a stale host or a shared CDN hijack a universal link flow.  
+  *Steps:*
+  1. Read the apple-app-site-association file on every listed domain.
+  2. Confirm each path pattern pins the app bundle id and no other app shares it.
+  3. Try to serve the association file from a stale subdomain and record the device behaviour.
+  4. Check the universal link for a token-bound callback that refuses a replayed URL.
+  *Example:* `curl https://<domain>/.well-known/apple-app-site-association | jq .`  
+  *Expected:* Each app site association pins the current bundle id, and callback URLs carry a single-use token.  
+  *Refs:* cwe: CWE-926, CWE-346; attack: T1577; masvs: MASVS-PLATFORM-3; mobile_top10: M3:2024; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/ios-pentesting
 
 
 ## NETWORK
@@ -1554,6 +1619,37 @@
   *See:* WEB-CRYPTO-018, WEB-OAUTH-032
 
 
+## TASK
+
+- [ ] **MOB-TASK-001** Check Android activities for task affinity and task reparenting hijack  
+  *Severity if fail:* Medium | *Type:* Config Review, Manual | *Level:* MASVS L2  
+  *Objective:* Find activities with a task affinity or reparenting setting that lets another app move its screen into the task of the app.  
+  *Steps:*
+  1. Decode the manifest. List all activities with the taskAffinity, allowTaskReparenting and launchMode attributes.
+  2. Find the attribute allowTaskReparenting set to true on the application or on an activity. Examine the reason.
+  3. Make sure the activities that show login or sensitive screens use the default task affinity and no custom value.
+  4. Make sure no activity uses a launch mode that places it in a task of another app without need.
+  5. Read minSdkVersion. Note if it is lower than 30. Only Android 11 and later fix version 2 of the attack.
+  6. On a test device, install the test app that sets the same taskAffinity. Start the target app and look for the screen of the test app on top.
+  7. Make sure the user does not see a foreign screen when the app opens or when a sensitive activity ends.
+  *Example:* `apktool d app.apk -o out; grep -nE "taskAffinity|allowTaskReparenting|launchMode" out/AndroidManifest.xml; aapt dump badging app.apk | grep sdkVersion; adb shell dumpsys activity activities | grep -A3 "Task id"`  
+  *Expected:* No activity sets allowTaskReparenting to true or a custom taskAffinity without a reason. The target app opens its own screens only, and minSdkVersion is 30 or higher.  
+  *Refs:* mobile_top10: M8:2024; masvs: MASVS-PLATFORM-3; maswe: MASWE-0039; cwe: CWE-1021, CWE-451; capec: CAPEC-501; other: Android StrandHogg guide: https://developer.android.com/privacy-and-security/risks/strandhogg  
+  *See:* MOB-UI-005, MOB-CODE-001, MOB-IPC-001
+
+- [ ] **MOB-TASK-002** Test task affinity for StrandHogg-style hijack  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Find Android apps that share a task affinity with another app and let a malicious app replace their activity.  
+  *Steps:*
+  1. Read AndroidManifest.xml for taskAffinity, launchMode and allowTaskReparenting on each activity.
+  2. Install a lab app with the same taskAffinity and allowTaskReparenting true.
+  3. Start the target app and record which activity the system presents.
+  4. Check that the activity sets launchMode singleInstance or singleTask with no shared affinity.
+  *Example:* `aapt dump xmltree app.apk AndroidManifest.xml | grep -A1 taskAffinity`  
+  *Expected:* Activities set a unique taskAffinity or launchMode singleTask, and allowTaskReparenting is false.  
+  *Refs:* cwe: CWE-927, CWE-290; attack: T1577; masvs: MASVS-PLATFORM-1; mobile_top10: M3:2024; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/android-app-pentesting
+
+
 ## UI
 
 - [ ] **MOB-UI-001** Check that sensitive screens stay out of screenshots and the app switcher  
@@ -1647,6 +1743,18 @@
   *Example:* `Manual review with screenshots of each screen ; compare displayed values with the stored data`  
   *Expected:* The app shows only the part of a sensitive value that the task needs. Full values need a user action and hide again.  
   *Refs:* mobile_top10: M6:2024; masvs: MASVS-PLATFORM-3; maswe: MASWE-0036; cheatsheet: Mobile_Application_Security_Cheat_Sheet; cwe: CWE-200, CWE-359
+
+- [ ] **MOB-UI-008** Test Android accessibility service for overlay abuse chain  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Find Android apps that request accessibility service and where a secondary install can read screen content or inject taps.  
+  *Steps:*
+  1. List installed apps with BIND_ACCESSIBILITY_SERVICE and read the service config.
+  2. Install a lab accessibility service and record screen reads from a target app window.
+  3. Try to inject TYPE_VIEW_CLICKED events on a sensitive field.
+  4. Check whether the app sets setFilterTouchesWhenObscured on sensitive views.
+  *Example:* `adb shell dumpsys accessibility ; adb install evil-a11y.apk ; event log`  
+  *Expected:* Sensitive views set setFilterTouchesWhenObscured, and the app refuses touches when an overlay is on screen.  
+  *Refs:* cwe: CWE-926, CWE-1021; attack: T1626; masvs: MASVS-PLATFORM-1; mobile_top10: M3:2024; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/android-app-pentesting
 
 
 ## WEBVIEW
@@ -1795,3 +1903,78 @@
   *Example:* `Burp Suite: proxy the WebView traffic and list the script hosts ; curl -s https://<page> | grep -i "<script" ; openssl dgst -sha384 -binary script.js | openssl base64 -A`  
   *Expected:* Third-party scripts in WebViews carry integrity values or run in a sandbox. They cannot read sensitive page data.  
   *Refs:* mobile_top10: M2:2024; masvs: MASVS-PLATFORM-2; maswe: MASWE-0035; cheatsheet: Third_Party_Javascript_Management_Cheat_Sheet; cwe: CWE-79, CWE-601, CWE-829
+
+- [ ] **MOB-WEBVIEW-012** Test iOS WKWebView JavaScript bridge for credential leak  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Find iOS apps where a WKWebView loads mixed content or where the JavaScript bridge exposes keychain reads to web code.  
+  *Steps:*
+  1. Read the app Info.plist for NSAppTransportSecurity exceptions.
+  2. Dump the IPA and list WKScriptMessageHandler implementations.
+  3. Trigger each handler from an attacker-controlled page and record the response.
+  4. Check that the bridge filters messages from origins outside the app allowlist.
+  *Example:* `otool -l app.ipa | grep -A3 NSAppTransportSecurity ; grep -r WKScriptMessageHandler app/`  
+  *Expected:* WKWebView loads TLS-only content, and the JS bridge checks the origin on every call.  
+  *Refs:* cwe: CWE-284, CWE-346; attack: T1456; masvs: MASVS-PLATFORM-2; mobile_top10: M3:2024; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/ios-pentesting
+
+
+## XPLAT
+
+- [ ] **MOB-XPLAT-001** Check pinning and TLS in the own network stack of cross-platform apps  
+  *Severity if fail:* Medium | *Type:* Manual, Code Review | *Level:* MASVS L2  
+  *Objective:* Find cross-platform apps whose own HTTP stack ignores the platform pinning, trust and cleartext settings.  
+  *Steps:*
+  1. Identify the framework from the app package. Find out if the app uses the platform HTTP stack or its own.
+  2. For Flutter, look for pinning in Dart code with SecurityContext or a badCertificateCallback. NSC and ATS pins do not apply to Dart.
+  3. Look in the Dart code for a badCertificateCallback that returns true without a check.
+  4. For React Native on iOS, check if the pins in ATS or the URLSession code cover the traffic. For Cordova, check the native pinning plugin.
+  5. Set a system proxy and start the app. A Flutter app does not use the system proxy, so route its traffic by iptables or DNS.
+  6. Look at the traffic to first-party domains with a proxy certificate that the device trusts. Make sure the connection fails.
+  7. Look for HTTP URLs and cleartext traffic that the framework allows when the platform settings forbid it.
+  *Example:* `reflutter app.apk (test device only); frida -U -f com.example.app -l disable-flutter-tls.js; iptables -t nat -A OUTPUT -p tcp --dport 443 -j DNAT --to <proxy>:8080; grep -rn "badCertificateCallback\|SecurityContext" lib/`  
+  *Expected:* The app pins first-party domains in the code path that the framework uses. A trusted proxy certificate does not give access to traffic, and cleartext is not allowed.  
+  *Refs:* mobile_top10: M5:2024; masvs: MASVS-NETWORK-1, MASVS-NETWORK-2; mastg: MASTG-TEST-0237; maswe: MASWE-0028, MASWE-0026; cheatsheet: Pinning_Cheat_Sheet; cwe: CWE-295  
+  *See:* MOB-NETWORK-006, MOB-NETWORK-013, MOB-NETWORK-015
+
+- [ ] **MOB-XPLAT-002** Check the integrity of React Native bundles and over-the-air updates  
+  *Severity if fail:* Medium | *Type:* Manual | *Level:* MASVS R  
+  *Objective:* Find apps that run a changed or downloaded JavaScript bundle without an integrity check.  
+  *Steps:*
+  1. Unpack the package. Find assets/index.android.bundle on Android or main.jsbundle on iOS.
+  2. Look at the bundle. Note if it is minified JavaScript or Hermes bytecode.
+  3. Change a harmless string in the bundle. Repack and re-sign the app. Install it on the test device.
+  4. Start the app. Look for an integrity check or tamper detection that stops the app.
+  5. Find the code that downloads a new bundle or update. Make sure the app checks a signature or a hash before it runs the update.
+  6. Replace the downloaded bundle in a test environment. Make sure the app rejects it.
+  7. Make sure the app does not run a bundle after a failed integrity check.
+  *Example:* `unzip app.apk -d out; file out/assets/index.android.bundle; hermes-dec out/assets/index.android.bundle; apktool b out; apksigner sign --ks test.jks app.apk`  
+  *Expected:* The app detects a changed bundle and refuses to run an unsigned or changed update. A failed integrity check stops the use of the resource.  
+  *Refs:* mobile_top10: M7:2024; masvs: MASVS-RESILIENCE-2, MASVS-CODE-4; maswe: MASWE-0057; cwe: CWE-494, CWE-345  
+  *See:* MOB-RESIL-008, MOB-STORAGE-009, MOB-CODE-009
+
+- [ ] **MOB-XPLAT-003** Check hybrid app WebViews, plugins and allowed origins  
+  *Severity if fail:* High | *Type:* Manual, Code Review | *Level:* MASVS L1  
+  *Objective:* Find hybrid apps that load untrusted origins in a WebView with native bridges, or that ship vulnerable web libraries and plugins.  
+  *Steps:*
+  1. List the origins that the app may load in its WebView. Read the allowed origin and navigation settings of the framework.
+  2. Make sure the list holds only the origins that the app needs and has no wildcard.
+  3. Make sure JavaScript is on only for content that the app controls.
+  4. Look at the native plugins that the page can call. Make sure untrusted content cannot reach sensitive plugins.
+  5. Try to load a page from another origin in the WebView, for example by a link or a redirect. Make sure the app blocks it.
+  6. List the plugins and the JavaScript libraries in the package. Compare their versions with known vulnerabilities.
+  7. Make sure external content opens in Custom Tabs when the app does not need a WebView for it.
+  *Example:* `grep -rn "loadUrl\|allow" config.xml capacitor.config.*; npm audit; retire --path www/`  
+  *Expected:* The WebView loads only listed origins. Untrusted content cannot call sensitive plugins, and plugins and web libraries have no known vulnerabilities.  
+  *Refs:* mobile_top10: M2:2024; masvs: MASVS-PLATFORM-2, MASVS-CODE-3; maswe: MASWE-0035; cwe: CWE-749  
+  *See:* MOB-WEBVIEW-003, MOB-WEBVIEW-007, MOB-CODE-004
+
+- [ ] **MOB-XPLAT-004** Test Flutter asset bundle for secret and endpoint leak  
+  *Severity if fail:* High | *Type:* Manual, Code Review  
+  *Objective:* Find Flutter apps that bundle secrets in assets or that ship hardcoded endpoints inside the compiled Dart snapshot.  
+  *Steps:*
+  1. Unzip the APK and list files under assets/flutter_assets/.
+  2. Run blutter or reFlutter against libapp.so and dump the Dart snapshot strings.
+  3. Grep the output for API keys, tokens and private hostnames.
+  4. Check the build pipeline for environment separation of production assets.
+  *Example:* `unzip -l app.apk | grep flutter_assets ; blutter libapp.so out/ ; grep -r API_KEY out/`  
+  *Expected:* Flutter asset bundle holds no secret, and sensitive endpoints resolve at runtime from a server config.  
+  *Refs:* cwe: CWE-798, CWE-312; attack: T1555; masvs: MASVS-STORAGE-2; mobile_top10: M9:2024; other: https://github.com/HackTricks-wiki/hacktricks/tree/master/src/mobile-pentesting/android-app-pentesting/flutter
