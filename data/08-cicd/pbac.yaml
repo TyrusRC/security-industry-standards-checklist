@@ -51,7 +51,7 @@
   - Make sure the default is read-only.
   - Look at each workflow for a permissions block.
   - Make sure each write permission is granted only to the job that needs it.
-  example: gh api repos/ORG/REPO/actions/permissions/workflow; zizmor .github/workflows/ ; grep -rn 'permissions:' -A4 .github/workflows
+  example: 'GitHub: gh api repos/ORG/REPO/actions/permissions/workflow ; zizmor .github/workflows/ ; grep -rn ''permissions:'' -A4 .github/workflows. GitLab: read Settings > CI/CD > Token Access and the CI_JOB_TOKEN scope allowlist; grep -rn ''id_tokens:\|job-token'' .gitlab-ci.yml. Azure DevOps: az pipelines show --name NAME ; check the "Job authorization scope" on each pipeline and the project-level Limit job authorization scope setting.'
   expected: The default token is read-only. Each job lists the exact permissions it needs. Write access is granted per job.
   severity: High
   test_type:
@@ -121,7 +121,7 @@
   - Look for the privileged flag, host mounts and added capabilities in job containers.
   - Look for a mount of the Docker socket in the job.
   - Make sure jobs run as a non-root user.
-  example: ps -o user= -C Runner.Listener; grep -rnE 'privileged|docker.sock|cap_add|--cap-add' .github/ docker-compose*.yml; docker inspect --format '{{.HostConfig.Privileged}}' CONTAINER
+  example: 'ps -o user= -C Runner.Listener; docker inspect --format ''{{.HostConfig.Privileged}}'' CONTAINER. GitHub Actions: grep -rnE ''privileged|docker.sock|cap_add|--cap-add'' .github/workflows docker-compose*.yml. GitLab Runner: read /etc/gitlab-runner/config.toml for [runners.docker] privileged, volumes with /var/run/docker.sock, cap_add. Azure DevOps: inspect the agent pool capabilities and container resources in the pipeline for --privileged and host mounts.'
   expected: Jobs run as an unprivileged user. Job containers are not privileged and have no Docker socket or broad host mount.
   severity: High
   test_type: *id001
@@ -257,7 +257,7 @@
   - Find the jobs where they run together with secrets or write tokens.
   - Move the step to a job without secrets on a test branch.
   - Make sure the step still works with its limited rights.
-  example: 'grep -rnE ''uses: [^./]'' .github/workflows | grep -v ''@[0-9a-f]\{40\}''; zizmor .github/workflows/'
+  example: 'GitHub: grep -rnE ''uses: [^./]'' .github/workflows | grep -v ''@[0-9a-f]\{40\}'' ; zizmor .github/workflows/. GitLab: grep -rnE ''include:|project:|template:'' .gitlab-ci.yml and check each include is pinned to a ref or a signed tag. Azure DevOps: grep -rnE ''task:|resources:\s*repositories|template:'' *.yml and make sure each task has a version pin and each template references a signed repo.'
   expected: Third-party steps run in jobs with minimal secrets, a read-only token and limited egress. They do not share a job with deploy credentials.
   severity: High
   test_type: *id001

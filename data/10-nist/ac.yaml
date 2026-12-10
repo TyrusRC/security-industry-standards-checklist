@@ -11,7 +11,7 @@
   - Create a test account and follow the approval steps.
   - Change the roles of the test account and disable it.
   - Remove the test account and look for left-over sessions, tokens, keys and shared objects.
-  example: 'Compare the account export with the HR or ticket list: aws iam generate-credential-report; ldapsearch -b DC=corp -s sub ''(objectClass=user)'' lastLogon'
+  example: 'Compare the account export with the HR or ticket list — cloud IAM reports per provider: AWS aws iam generate-credential-report, Azure az ad user list and az role assignment list, GCP gcloud iam service-accounts list and gcloud projects get-iam-policy; directory: ldapsearch -b DC=corp -s sub ''(objectClass=user)'' lastLogon'
   expected: Each account has an owner and an approval record. Disabled accounts cannot log in, and their tokens and sessions stop working at once.
   severity: High
   test_type:
@@ -41,7 +41,7 @@
   - Try to log in with the temporary account after the end time.
   - List accounts with no logon for the period that the policy sets.
   - Make sure the system disables each inactive account within the policy time.
-  example: 'Check last logon: aws iam get-credential-report; Get-ADUser -Filter * -Properties LastLogonDate; psql -c ''select rolname,rolvaliduntil from pg_roles'''
+  example: 'Check last logon per cloud provider — AWS: aws iam get-credential-report; Azure: az ad signed-in-user list-owned-objects, Azure AD sign-in logs; GCP: gcloud logging read ''protoPayload.authenticationInfo.principalEmail=*''. Directory: Get-ADUser -Filter * -Properties LastLogonDate. Database: psql -c ''select rolname,rolvaliduntil from pg_roles'''
   expected: Temporary and emergency accounts stop working at the end time. Inactive accounts are disabled within the policy time and the system records the change.
   severity: Medium
   test_type:
@@ -66,7 +66,7 @@
   - Add and remove a role of the test account.
   - Read the audit log for each of the actions.
   - Make sure each record names the actor, the target account, the time and the result.
-  example: Search the audit log for the test account name; for example grep -i TESTUSER /var/log/audit/audit.log; aws cloudtrail lookup-events --lookup-attributes AttributeKey=Username,AttributeValue=TESTUSER
+  example: 'Search the audit log for the test account name — host: grep -i TESTUSER /var/log/audit/audit.log; cloud provider audit log per vendor: AWS aws cloudtrail lookup-events --lookup-attributes AttributeKey=Username,AttributeValue=TESTUSER; Azure az monitor activity-log list --caller TESTUSER; GCP gcloud logging read ''protoPayload.authenticationInfo.principalEmail="TESTUSER@..."'''
   expected: Each account management action has one audit record with the actor, the target, the time and the result.
   severity: Medium
   test_type:
@@ -95,7 +95,7 @@
   - Add a test account to a privileged role.
   - Look for an alert or a record of the role change.
   - Remove the role and make sure the access ends.
-  example: kubectl get clusterrolebindings -o wide; aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess; net localgroup administrators
+  example: 'kubectl get clusterrolebindings -o wide; cloud admin role holders per provider — AWS: aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess; Azure: az role assignment list --role Owner --all; GCP: gcloud projects get-iam-policy PROJECT --flatten="bindings[].members" --filter="bindings.role=roles/owner"; host: net localgroup administrators'
   expected: Only approved people hold privileged roles. Each role change creates a record and an alert, and a removed role ends the access at once.
   severity: High
   test_type:

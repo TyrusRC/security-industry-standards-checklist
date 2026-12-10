@@ -11,7 +11,7 @@
   - Look at the rotation date of each key.
   - Revoke or rotate one test key and make sure the system keeps working.
   - Check how the system gets back data if a user key is lost.
-  example: aws kms list-keys; aws kms get-key-rotation-status --key-id ID; vault read sys/keys/encryption; keytool -list -v
+  example: 'Key inventory and rotation per provider — AWS: aws kms list-keys and aws kms get-key-rotation-status --key-id ID; Azure: az keyvault key list --vault-name VAULT and az keyvault key show --rotation-policy; GCP: gcloud kms keys list and gcloud kms keys describe KEY --location=L --keyring=R for rotationPeriod. Self-managed: vault read sys/keys/encryption; keytool -list -v'
   expected: Each key has an owner, a rotation date and protected storage. Rotation and revoke work, and the loss of a key does not cause data loss.
   severity: High
   test_type:

@@ -11,7 +11,7 @@
   - List the roles that can change the logging settings.
   - Change one logging setting with a test account and look at the audit log.
   - Make sure a role without the right cannot change the setting.
-  example: auditctl -l; kubectl get cm audit-policy -o yaml; aws cloudtrail get-event-selectors --trail-name TRAIL
+  example: 'auditctl -l; kubectl get cm audit-policy -o yaml; cloud audit log settings per provider — AWS: aws cloudtrail get-event-selectors --trail-name TRAIL; Azure: az monitor diagnostic-settings list --resource RESOURCE; GCP: gcloud logging sinks list.'
   expected: Active logging covers all required event types. Only named roles can change the settings, and each change creates an audit record.
   severity: Medium
   test_type:

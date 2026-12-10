@@ -38,7 +38,7 @@
   - Make sure the backup data is encrypted at rest with a key that is not stored with the backup.
   - Check the network path between sites. Make sure it uses encrypted transport.
   - Make sure the backup account cannot delete old backups before the retention period ends.
-  example: 'aws s3api get-bucket-versioning --bucket backup-bucket; aws s3api get-object-lock-configuration --bucket backup-bucket; check KMS key policy.'
+  example: 'Object-lock and versioning on backups per cloud provider — AWS: aws s3api get-bucket-versioning --bucket backup-bucket; aws s3api get-object-lock-configuration --bucket backup-bucket; Azure: az storage blob service-properties show and az storage account blob-service-properties update --enable-versioning, immutability-policy show; GCP: gcloud storage buckets describe gs://backup-bucket --format="value(retention_policy)" and bucket lock status. Check the KMS/Key Vault/Cloud KMS key policy and whether the key is held by a separate account or project.'
   expected: At least one backup copy is at a separate site. Backups are encrypted at rest and in transit. Object lock or write-once storage prevents early deletion.
   severity: High
   test_type:

@@ -310,15 +310,17 @@
 - id: CICD-PPE-009
   sheet: CICD
   category: PPE
-  title: Check the workflow_run and issue_comment triggers for privilege escalation
-  objective: Finds privileged workflows that an attacker can start or steer through another workflow or a comment.
+  title: Check chained and comment triggers for privilege escalation
+  objective: Finds privileged jobs that an attacker can start or steer through a chained pipeline, a merge request event or a comment command.
   steps:
-  - List the workflows that use the workflow_run or issue_comment trigger.
-  - Make sure each one checks that the triggering actor is a trusted member.
-  - Make sure workflow_run jobs do not use artifacts from the triggering run without a check.
+  - 'GitHub: list workflows that use workflow_run, pull_request_target or issue_comment triggers.'
+  - 'GitLab: list pipelines that run on merge_request_event, pipeline triggers (CI_PIPELINE_TRIGGERED) or that reuse the same job across forks.'
+  - 'Azure DevOps: list pipelines that run on pull request Build Validation, repository resource triggers or a resources.pipelines chain.'
+  - Make sure each one checks that the triggering actor is a trusted member before any write step.
+  - Make sure chained jobs do not consume artifacts, source code or branch names from the triggering run without a check.
   - Make sure a comment trigger accepts only a full commit SHA and checks out only that SHA.
-  - Make sure workflow chains use workflow_call with reusable workflows.
-  example: grep -rnE 'workflow_run|issue_comment' .github/workflows; zizmor --pedantic .github/workflows/; actionlint
+  - Make sure reusable workflows, GitLab include with ref, or Azure DevOps template references are pinned to a commit SHA, not a mutable branch.
+  example: 'GitHub: grep -rnE ''workflow_run|issue_comment|pull_request_target'' .github/workflows ; zizmor --pedantic .github/workflows/ ; actionlint. GitLab: grep -rnE ''rules:|only: merge_requests|needs:'' .gitlab-ci.yml and read Project > Settings > CI/CD > Public pipelines and fork merge request pipelines. Azure DevOps: az pipelines show and check the Build Validation policy, "Make secrets available to builds of forks" and resources.pipelines ref.'
   expected: No privileged workflow runs on the output or comment of an untrusted actor. Comment triggers check the actor and a fixed commit SHA.
   severity: High
   test_type:
