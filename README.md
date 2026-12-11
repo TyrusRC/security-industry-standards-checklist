@@ -12,7 +12,8 @@ OWASP, PCI DSS, NIST and others describe the same controls in different words. A
 
 - One test per control, written in ASD-STE100 Simplified Technical English.
 - Each test has steps, an example, a pass criterion, a severity if it fails, and mappings to the standards it covers.
-- Filter by domain, standard, severity or free text. Presets cover common scopes such as web and API, mobile, LLM and agentic AI, cloud and containers, PCI DSS, GDPR and Vietnam data law.
+- Filter by domain, standard, severity, test type (Manual/Automated/Config Review/Code Review) and ASVS level. Presets cover common scopes such as web and API, mobile, LLM and agentic AI, cloud and containers, PCI DSS, GDPR, Vietnam data law and bug-bounty readiness.
+- The web app saves your filters and per-test status (Pass/Fail/N/A/In Progress + notes) in the browser, keeps a shareable URL (`?d=...&s=...`), and offers Light/Dark/Auto themes. Keyboard: `/` search, `j/k` prev/next test, `e` toggle expand-all.
 - Export the selection to CSV, Markdown (with checkboxes) or XLSX (one sheet per domain).
 - A coverage matrix shows which tests cover each standard item.
 

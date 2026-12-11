@@ -10,8 +10,20 @@
 </head>
 <body>
 <header class="wrap">
-  <h1>Security standards checklist builder</h1>
-  <p class="lede">2,108 de-duplicated security test cases. Each test lists every standard it maps to. Choose a scope, review, then download.</p>
+  <div class="topbar">
+    <div>
+      <h1>Security standards checklist builder</h1>
+      <p class="lede"><span id="totalCount">Loading</span> de-duplicated security test cases. Each test lists every standard it maps to. Choose a scope, review, then download.</p>
+      <p class="meta"><span id="generated"></span> &middot; <a id="shareLink" href="#" title="Copy a link that restores this exact filter">Share filter</a> &middot; <button type="button" id="resetAll" class="link">Reset</button></p>
+    </div>
+    <div class="topbar-right">
+      <div class="theme-toggle" role="group" aria-label="Color theme">
+        <button type="button" data-theme="auto" aria-pressed="true" title="Match system">Auto</button>
+        <button type="button" data-theme="light" aria-pressed="false" title="Light">Light</button>
+        <button type="button" data-theme="dark" aria-pressed="false" title="Dark">Dark</button>
+      </div>
+    </div>
+  </div>
 </header>
 <main class="wrap">
   <section class="step">
@@ -42,30 +54,49 @@
     </div>
     <div class="step-body">
       <div class="tools"><button type="button" id="sAll" class="link">Select all</button><button type="button" id="sNone" class="link">Select none</button></div>
-      <div id="standards" class="opts"></div>
+      <div id="standards" class="stdgroups"></div>
     </div>
   </section>
 
   <section class="step">
     <div class="step-head">
-      <h2><span class="num">4</span>Severity</h2>
-      <p class="hint">Impact if the test fails.</p>
+      <h2><span class="num">4</span>Severity &amp; type</h2>
+      <p class="hint">Impact if the test fails, how the test runs, and ASVS level.</p>
     </div>
     <div class="step-body">
-      <div id="sevs" class="opts inline"></div>
+      <div class="sub">
+        <div class="sub-label">Severity</div>
+        <div id="sevs" class="opts inline"></div>
+      </div>
+      <div class="sub">
+        <div class="sub-label">Test type</div>
+        <div id="types" class="opts inline"></div>
+      </div>
+      <div class="sub">
+        <div class="sub-label">ASVS level</div>
+        <div id="levels" class="opts inline"></div>
+      </div>
     </div>
   </section>
 
   <section class="step">
     <div class="step-head">
       <h2><span class="num">5</span>Review</h2>
-      <p class="hint">Search by ID, title or standard reference, for example A01:2025, V6.2.1, CWE-79.</p>
+      <p class="hint">Press <kbd>/</kbd> to search. <kbd>j</kbd>/<kbd>k</kbd> move between tests. <kbd>e</kbd> toggles expand all.</p>
     </div>
     <div class="step-body">
       <label class="sr" for="q">Search tests</label>
-      <input id="q" type="search" placeholder="Search tests" autocomplete="off">
-      <div class="thead" aria-hidden="true"><span>ID</span><span>Test</span><span>Severity</span></div>
-      <div id="list"></div>
+      <div class="search">
+        <input id="q" type="search" placeholder="Search by ID, title, standard, step or example (e.g. A01:2025, V6.2.1, CWE-79, SSRF)" autocomplete="off">
+        <button type="button" id="qClear" class="link" aria-label="Clear search">Clear</button>
+      </div>
+      <div id="sevBar" class="sevbar" role="img" aria-label="Severity distribution of current selection"></div>
+      <div class="list-tools">
+        <button type="button" id="expAll" class="link">Expand all</button>
+        <button type="button" id="colAll" class="link">Collapse all</button>
+      </div>
+      <div class="thead" aria-hidden="true"><span>Status</span><span>ID</span><span>Test</span><span>Severity</span></div>
+      <div id="list" role="region" aria-label="Filtered tests"></div>
       <p id="more" class="hint"></p>
     </div>
   </section>
@@ -73,9 +104,10 @@
   <section class="step">
     <div class="step-head">
       <h2><span class="num">6</span>Download</h2>
+      <p class="hint">Export the selection &mdash; status you ticked above is included.</p>
     </div>
     <div class="step-body">
-      <p class="hint">XLSX has one sheet per domain. CSV and XLSX add empty Status, Evidence, Tester, Date and Notes columns. Markdown uses <code>- [ ]</code> checkboxes.</p>
+      <p class="hint">XLSX has one sheet per domain. CSV and XLSX add Status, Evidence, Tester, Date and Notes columns. Markdown uses <code>- [ ]</code> checkboxes. Progress is saved in this browser only.</p>
     </div>
   </section>
 
@@ -88,11 +120,11 @@
     </div>
   </div>
 </main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer class="wrap">
   <p>Content is derived from OWASP projects (ASVS, WSTG, MASVS/MASTG, Top 10 lists, Cheat Sheet Series; CC BY-SA 4.0), MITRE CWE/CAPEC/ATT&amp;CK/ATLAS, NIST SP 800-53 and PCI DSS v4.0.1 requirement numbers. Checklist content is licensed CC BY-SA 4.0, code Apache-2.0 (see NOTICE.md). Review before using as audit evidence. The Vietnam profile is a technical reading of OCR text from the signed PDFs, not legal advice.</p>
   <p><a href="https://github.com/TyrusRC/security-industry-standards-checklist">Source on GitHub</a></p>
 </footer>
-<script src="vendor/xlsx.full.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
