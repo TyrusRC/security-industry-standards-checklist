@@ -32,3 +32,35 @@
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/XS_Leaks_Cheat_Sheet.md
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/11-Client-side/09-Clickjacking.md
+- id: WEB-XSLEAK-002
+  sheet: WEB
+  category: XSLEAK
+  title: Test authenticated routes for ETag and Last-Modified oracle leaks
+  objective: Find authenticated responses whose ETag or Last-Modified header reveals the user state, so a cross-site page can read the state through conditional requests.
+  preconditions:
+  - A target page a victim session is logged in to.
+  - An attacker-controlled origin that can issue cross-site fetch or embed the target.
+  steps:
+  - Browse the target as the victim. Collect every ETag and Last-Modified value tied to user state, such as a draft id, a cart id or a notification counter.
+  - From the attacker origin, fetch the same URL with mode no-cors and If-None-Match set to a candidate ETag, and read the response status indirectly through performance.getEntries, cache counters or timing.
+  - Repeat with a value that no state matches. A different timing or a different cache entry tells the attacker which state the victim is in.
+  - 'Make sure the server either returns a user-independent ETag, or sets Vary: Cookie and Cache-Control: private with no-store on authenticated routes.'
+  - 'Check that cross-origin isolation (COOP, COEP) blocks the embed and that the response carries Cross-Origin-Resource-Policy: same-origin.'
+  example: 'performance.getEntries() delta on cross-site fetch with If-None-Match; XS-Leaks wiki §Cache Probing'
+  expected: 'Authenticated responses either use a user-independent ETag, or set Cache-Control: private, no-store with Vary: Cookie, and COOP/COEP/CORP block cross-origin reads.'
+  severity: Medium
+  test_type:
+  - Manual
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-200
+    - CWE-203
+    cheatsheet:
+    - HTTP_Headers_Cheat_Sheet
+    other:
+    - 'XS-Leaks wiki, Cache Probing: https://xsleaks.dev/docs/attacks/cache-probing/'
+  see:
+  - WEB-XSLEAK-001
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/HTTP_Headers_Cheat_Sheet.md

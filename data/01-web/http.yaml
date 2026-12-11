@@ -286,3 +286,65 @@
     - https://portswigger.net/research/http2
   sources_read:
   - sources/repos/wstg/document/4-Web_Application_Security_Testing/07-Input_Validation_Testing/16-Testing_for_HTTP_Request_Smuggling.md
+- id: WEB-HTTP-011
+  sheet: WEB
+  category: HTTP
+  title: Test for Reflected File Download on reflected endpoints
+  objective: Find endpoints where attacker-controlled input reaches the response body with a filename-like content type or disposition, so a browser saves a malicious file from a trusted origin.
+  preconditions:
+  - A reflected endpoint such as a JSON API, a JSONP callback or a search result.
+  steps:
+  - Call a reflected endpoint with a value that includes shell commands and a quote break.
+  - Add a path segment or query that controls the filename the browser suggests, for example /download/malware.bat or ?callback=rfd.
+  - Look at the response Content-Type and Content-Disposition. A missing or permissive disposition lets the browser save the response.
+  - Open the saved file in a sandbox and check that the reflected payload runs as a command when the file name is treated as a script by the shell.
+  - Repeat with JSONP, CSV and TXT responses that start the body with the reflected value.
+  example: 'https://target/search?q=|calc||;type%3drfd.bat ; curl -o rfd.bat "https://target/api?callback=\|calc\|"'
+  expected: The server pins Content-Disposition to attachment with a safe fixed filename on download routes, escapes reflected input, and does not let the URL path change the saved filename.
+  severity: Medium
+  test_type:
+  - Manual
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-73
+    - CWE-20
+    cheatsheet:
+    - Unvalidated_Redirects_and_Forwards_Cheat_Sheet
+    other:
+    - 'Reflected File Download by Oren Hafif (BlackHat EU 2014): https://www.trustwave.com/en-us/resources/blogs/spiderlabs-blog/reflected-file-download-a-new-web-attack-vector/'
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.md
+- id: WEB-HTTP-012
+  sheet: WEB
+  category: HTTP
+  title: Test HTTP/2 Rapid Reset abuse on a stream-rich endpoint
+  objective: Find an HTTP/2 server that lets a client open and reset many streams per connection, so a small client can drive a large request rate (CVE-2023-44487).
+  preconditions:
+  - A test server with the same version and settings as production. Do not run on production.
+  - An HTTP/2 client that can send HEADERS followed by RST_STREAM in the same round trip.
+  steps:
+  - Open one HTTP/2 connection. Read SETTINGS_MAX_CONCURRENT_STREAMS and the connection flow window.
+  - Send HEADERS for a new stream, then send RST_STREAM at once. Repeat 1000 times on the same connection.
+  - Measure requests per second the server handled, CPU use and backend load.
+  - Compare with a control run of 1000 normal requests. Look for a per-connection stream open rate limit and a RST_STREAM rate limit.
+  - Test behind every CDN or proxy on the path, because a limit on the origin does not help if the proxy forwards the storm.
+  example: 'nghttpd test harness; CVE-2023-44487 proof script that sends HEADERS + RST_STREAM in a loop'
+  expected: The server or the proxy limits stream opens and RST_STREAM rate per connection, closes an abusive connection with a GOAWAY frame, and keeps the backend request rate close to the normal baseline.
+  severity: High
+  test_type:
+  - Automated
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-400
+    - CWE-770
+    capec:
+    - CAPEC-125
+    other:
+    - 'CVE-2023-44487 HTTP/2 Rapid Reset: https://nvd.nist.gov/vuln/detail/CVE-2023-44487'
+    - 'Google SRC write-up: https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack'
+  see:
+  - WEB-H2-001
+  sources_read:
+  - sources/extra/gap3-A/rfc9113.txt

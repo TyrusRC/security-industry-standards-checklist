@@ -97,3 +97,37 @@
     - https://portswigger.net/web-security/web-cache-deception
   sources_read:
   - sources/repos/PayloadsAllTheThings/Web%20Cache%20Deception/README.md
+- id: WEB-CACHE-004
+  sheet: WEB
+  category: CACHE
+  title: Test for Cache-Poisoned Denial of Service on cached routes
+  objective: Find cached routes where an unkeyed request header or method triggers a server error that the cache then serves to every user (CPDoS).
+  preconditions:
+  - A page served by a CDN or reverse proxy cache with a public cache key.
+  steps:
+  - Pick a cached response. Note the Cache-Control, the Age header and the cache key the CDN documents.
+  - Send a request with a very long header such as X-Metadata of 65 KB, a bad X-HTTP-Method-Override, or an invalid X-Original-URL, and read the response.
+  - If the response is 400 or 500 and the next clean request returns the same error with Age over 0, the cache stored the error page.
+  - Try HTTP method override (HMO), host-header override (HHO), and metadata size overflow (HMC) variants until you see a cached error.
+  - Clear the cache and set the origin to answer only cacheable 2xx and to normalize or drop unkeyed headers.
+  example: 'curl -H "X-Original-URL: /unknown" https://cdn-target/home ; curl https://cdn-target/home | grep -i age'
+  expected: The origin never caches a 4xx or 5xx response, the CDN strips unkeyed abuse headers, and an error response never reaches a second user through the cache.
+  severity: High
+  test_type:
+  - Manual
+  - Automated
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-444
+    - CWE-349
+    capec:
+    - CAPEC-125
+    cheatsheet:
+    - Web_Cache_Security_Cheat_Sheet
+    other:
+    - 'CPDoS paper (Nguyen, Klein, Heiderich): https://cpdos.org/'
+  see:
+  - WEB-CACHE-001
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Web_Cache_Security_Cheat_Sheet.md

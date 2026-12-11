@@ -296,3 +296,59 @@
     - CWE-1463
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/Ruby_on_Rails_Cheat_Sheet.md
+- id: WEB-FWK-009
+  sheet: WEB
+  category: FWK
+  title: Check SvelteKit devalue input size and type limits on form actions
+  objective: Find SvelteKit server routes that call parse on untrusted devalue input, which lets a peer build a pathological structure that drives CPU to a halt.
+  preconditions:
+  - A SvelteKit app with form actions, a server load function or an API route that uses devalue.parse on request data.
+  steps:
+  - List every endpoint that uses devalue.parse or returns SvelteKit's data payload with large user-controlled values.
+  - Send a request whose body is a deeply nested or self-referential devalue structure of 100 KB and watch latency and CPU.
+  - Raise the body size in steps of 10 KB until the server crosses 1 second of CPU per request.
+  - Check that the route rejects a body over a documented size, and that the devalue version is at least the one with the CVE-2024-45047 fix.
+  - Repeat the test behind every edge cache, because a slow origin behind a cache still lets a peer melt the origin.
+  example: 'curl -X POST -H "Content-Type: application/json" --data @devalue-bomb.json https://target/action'
+  expected: The server limits request body size, uses a devalue version with the fix, and the endpoint returns an error for oversized or recursive input instead of spending a second of CPU on it.
+  severity: Medium
+  test_type:
+  - Automated
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-400
+    - CWE-1333
+    capec:
+    - CAPEC-125
+    other:
+    - 'CVE-2024-45047 SvelteKit devalue DoS: https://github.com/Rich-Harris/devalue/security/advisories'
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Denial_of_Service_Cheat_Sheet.md
+- id: WEB-FWK-010
+  sheet: WEB
+  category: FWK
+  title: Test Nuxt island component endpoints for server-side authorization
+  objective: Find Nuxt 3 server-rendered island or server component endpoints that render data without re-checking the session role, so an unauthenticated peer can fetch a view that the page would never render.
+  preconditions:
+  - A Nuxt 3 or newer app that uses server components, islands or Nitro server routes for rendering parts of a page.
+  steps:
+  - Browse pages that return island markup. Look at the /_island/ or /_nitro/ fetch paths in the network tab.
+  - Replay each island URL with no cookie and with a low-privilege cookie. Compare the rendered HTML to the signed-in version.
+  - For each island, make sure the server function reads the session and returns 401 or 403 instead of silently removing fields on the client.
+  - Test every island parameter for IDOR by swapping the user identifier or resource identifier in the query.
+  - Make sure the island cache key includes the role and the user id, so a response for user A does not reach user B through the cache.
+  example: 'curl -H "Cookie: " "https://target/_island/UserCard?id=42" ; vary role and id and compare bodies'
+  expected: Every island endpoint checks the session on the server, returns 401 or 403 for a role that should not see the island, and never caches a response across roles or users.
+  severity: High
+  test_type:
+  - Manual
+  level: ASVS L2
+  refs:
+    cwe:
+    - CWE-285
+    - CWE-863
+    cheatsheet:
+    - Authorization_Cheat_Sheet
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/Authorization_Cheat_Sheet.md

@@ -371,3 +371,35 @@
     - https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/GraphQL%20Injection
   sources_read:
   - sources/repos/CheatSheetSeries/cheatsheets/GraphQL_Cheat_Sheet.md
+- id: API-GQL-012
+  sheet: API
+  category: GQL
+  title: Test Apollo Federation entity resolvers for cross-subgraph authorization
+  objective: Find Apollo Federation subgraphs whose _entities resolver returns an object the caller should not reach, because the gateway hands the subgraph a reference and skips the authorization check.
+  preconditions:
+  - A federated GraphQL API with two or more subgraphs that join entities through @key.
+  - A low-privilege session and a target entity identifier from another tenant or user.
+  steps:
+  - Read the supergraph SDL. List every @key field and the subgraphs that resolve each entity.
+  - 'Send a direct query to the subgraph endpoint with { _entities(representations: [{ __typename: "User", id: "<victim id>" }]) { ... on User { email ssn } } }.'
+  - Replay the same query through the gateway. Compare the two responses.
+  - For each entity, make sure the subgraph re-checks the caller session, the tenant id and the row-level rules before it returns fields.
+  - Make sure every subgraph endpoint is not reachable from the internet, or that it rejects unauthenticated clients.
+  example: 'curl -H "Authorization: Bearer <low>" -d ''{"query":"{ _entities(representations:[{__typename:\"User\",id:\"1\"}]) { ... on User { email } } }"}'' https://subgraph.internal/graphql'
+  expected: Every subgraph checks the caller session on _entities, returns null or an error for cross-tenant references, and no subgraph endpoint is reachable without authentication.
+  severity: High
+  test_type:
+  - Manual
+  level: ASVS L2
+  refs:
+    api_top10:
+    - API5:2023
+    cwe:
+    - CWE-285
+    - CWE-863
+    cheatsheet:
+    - GraphQL_Cheat_Sheet
+    other:
+    - 'Apollo Federation entity security: https://www.apollographql.com/docs/federation/entities'
+  sources_read:
+  - sources/repos/CheatSheetSeries/cheatsheets/GraphQL_Cheat_Sheet.md
